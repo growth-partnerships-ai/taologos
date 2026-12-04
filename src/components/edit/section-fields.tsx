@@ -47,6 +47,8 @@ type Props = {
   canDelete: boolean;
   projectTarget?: ProjectsFocusTarget | null;
   onProjectSelectionChange?: (selection: ProjectsSelection) => void;
+  /** Position among the movable (non-Hero) sections; absent for the Hero. */
+  order?: { index: number; total: number; onMove: (direction: -1 | 1) => void };
 };
 
 export function SectionFields({
@@ -59,6 +61,7 @@ export function SectionFields({
   canDelete,
   projectTarget,
   onProjectSelectionChange,
+  order,
 }: Props) {
   const [projectOpen, setProjectOpen] = useState(false);
   const drilledIn = section.type === "projects" && projectOpen;
@@ -80,14 +83,41 @@ export function SectionFields({
   return (
     <div className="space-y-4">
       {drilledIn ? null : (
-        <label className="flex items-center gap-2 text-sm text-cream">
-          <input
-            type="checkbox"
-            checked={section.enabled}
-            onChange={onToggleEnabled}
-          />
-          Show on website
-        </label>
+        <div className="space-y-3 border-b border-line pb-4">
+          <label className="flex items-center gap-2 text-sm text-cream">
+            <input
+              type="checkbox"
+              checked={section.enabled}
+              onChange={onToggleEnabled}
+            />
+            Show on website
+          </label>
+          {order ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="edit-btn rounded-sm border border-line px-3 py-1.5 text-xs text-cream disabled:opacity-40"
+                disabled={order.index === 0}
+                onClick={() => order.onMove(-1)}
+              >
+                ↑ Move up
+              </button>
+              <button
+                type="button"
+                className="edit-btn rounded-sm border border-line px-3 py-1.5 text-xs text-cream disabled:opacity-40"
+                disabled={order.index === order.total - 1}
+                onClick={() => order.onMove(1)}
+              >
+                ↓ Move down
+              </button>
+              <span className="ml-auto text-xs text-muted">
+                Section {order.index + 2} of {order.total + 1}
+              </span>
+            </div>
+          ) : section.type === "hero" ? (
+            <p className="text-xs text-muted">The Hero always stays at the top of the page.</p>
+          ) : null}
+        </div>
       )}
 
       {section.type === "hero" ? (

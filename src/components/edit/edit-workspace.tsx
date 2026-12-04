@@ -7,7 +7,28 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MeasuringStrategy,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { Contact } from "@/components/sections/contact";
 import { ClientsMarquee } from "@/components/sections/clients-marquee";
 import { Gallery } from "@/components/sections/gallery";
@@ -34,17 +55,23 @@ import { ConflictDialog } from "@/components/edit/conflict-dialog";
 import { EditDesktopWarning } from "@/components/edit/desktop-warning";
 import { EditSidePanel } from "@/components/edit/side-panel";
 import { SectionInserter } from "@/components/edit/section-inserter";
+import {
+  CompactSectionBar,
+  EmptySectionCard,
+  SectionToolbar,
+  emptySectionMessage,
+  type DragHandleProps,
+} from "@/components/edit/section-frame";
 import { SectionFields } from "@/components/edit/section-fields";
 import type {
   ProjectsFocusTarget,
   ProjectsSelection,
 } from "@/components/edit/projects-editor";
-import { TemplatePopover } from "@/components/edit/template-popover";
 import { UnsavedChangesDialog } from "@/components/edit/unsaved-dialog";
 import { UsersPanel } from "@/components/edit/users-panel";
 import { normalizeSiteProjectOrder } from "@/lib/content/projects";
 import { createSectionDefaults } from "@/lib/content/section-defaults";
-import { SECTION_TEMPLATES, type SectionType } from "@/lib/content/sections";
+import { SECTION_TEMPLATES, sectionName, type SectionType } from "@/lib/content/sections";
 import type { PageSection, SiteContent } from "@/lib/content/types";
 import { clearDraft, readDraft, writeDraft, type EditDraft } from "@/lib/edit-draft";
 
@@ -66,6 +93,40 @@ const SAVE_MESSAGES = {
 type SaveResult = { status: "ok" } | { status: "conflict" } | { status: "error"; message: string };
 
 type Conflict = { updatedAt: string | null; updatedBy: string | null };
+
+/** Scrolls an element so its top sits just under the editor's top bar, once layout settles. */
+function scrollUnderTopBar(elementId: string, behavior: ScrollBehavior = "smooth") {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const bar = document.querySelector("[data-edit-topbar]");
+      const offset = (bar?.getBoundingClientRect().bottom ?? 0) + 12;
+      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - offset, behavior });
+    }),
+  );
+}
+
+function sectionElementId(key: string) {
+  return `edit-section-${key}`;
+}
+
+function SortableSection({
+  id,
+  children,
+}: {
+  id: string;
+  children: (handle: DragHandleProps, isDragging: boolean) => ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id });
+  const handle = { ...attributes, ...listeners, ref: setActivatorNodeRef } as DragHandleProps;
+  return (
+    <div ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }}>
+      {children(handle, isDragging)}
+    </div>
+  );
+}
 
 function formatDraftTime(iso: string) {
   const date = new Date(iso);
@@ -112,6 +173,11 @@ function EditWorkspaceInner({
   const [unsavedError, setUnsavedError] = useState("");
   const [selection, setSelection] = useState<Selection>(null);
   const [insertAt, setInsertAt] = useState<number | null>(null);
+  const [reorderKey, setReorderKey] = useState<string | null>(null);
+  const [dragActiveKey, setDragActiveKey] = useState<string | null>(null);
+  const reorderPointerY = useRef<number | null>(null);
+  const reorderListRef = useRef<HTMLDivElement>(null);
+  const dragStartedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -129,6 +195,7 @@ function EditWorkspaceInner({
       setSelection({ kind: "section", key: sectionKey });
       projectFocusNonce += 1;
       setProjectTarget({ ...focus, nonce: projectFocusNonce });
+      if (focus.groupId) scrollUnderTopBar(`project-group-${focus.groupId}`);
     },
     [],
   );
@@ -153,6 +220,43 @@ function EditWorkspaceInner({
     });
     return () => registerContentAccess(null);
   }, [registerContentAccess]);
+
+  useLayoutEffect(() => {
+    const list = reorderListRef.current;
+    if (!reorderKey || !list) return;
+    const bar = list.querySelector(`[data-section-bar="${reorderKey}"]`);
+    if (!bar) return;
+    const pointerY = reorderPointerY.current;
+    reorderPointerY.current = null;
+    if (pointerY === null) {
+      bar.scrollIntoView({ block: "center", behavior: "instant" });
+      // Start the keyboard drag only now, so it measures the short bars rather than the full sections.
+      const handle = bar.querySelector<HTMLButtonElement>("button.drag-handle");
+      handle?.focus({ preventScroll: true });
+      handle?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }),
+      );
+      return;
+    }
+    // Keep the pressed bar under the pointer; pad the short list when the page can't scroll far enough.
+    const centerOffset = () => {
+      const rect = bar.getBoundingClientRect();
+      return rect.top + rect.height / 2 - pointerY;
+    };
+    window.scrollBy({ top: centerOffset(), behavior: "instant" });
+    const remaining = centerOffset();
+    if (remaining < -1) {
+      list.style.paddingTop = `${-remaining}px`;
+    } else if (remaining > 1) {
+      list.style.paddingBottom = `${remaining + window.innerHeight}px`;
+      window.scrollBy({ top: centerOffset(), behavior: "instant" });
+    }
+  }, [reorderKey]);
+
+  const sectionSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -348,11 +452,9 @@ function EditWorkspaceInner({
 
   function insertSection(type: SectionType, index: number) {
     if (!content) return;
-    if (
-      type === "hero" &&
-      content.sections.some((s) => s.type === "hero")
-    ) {
-      notify("Only one Hero section is allowed.", "error");
+    const template = SECTION_TEMPLATES.find((t) => t.type === type);
+    if (template?.singleton && content.sections.some((s) => s.type === type)) {
+      notify(`The page already has a ${template.name} section.`, "error");
       return;
     }
     const created = createSectionDefaults(type);
@@ -361,6 +463,75 @@ function EditWorkspaceInner({
     setContent({ ...content, sections });
     setInsertAt(null);
     setSelection({ kind: "section", key: created.key });
+    setProjectTarget(null);
+    scrollUnderTopBar(sectionElementId(created.key));
+  }
+
+  function selectSection(key: string) {
+    const changed = !(selection?.kind === "section" && selection.key === key);
+    setSelection({ kind: "section", key });
+    setProjectTarget(null);
+    if (changed) scrollUnderTopBar(sectionElementId(key));
+  }
+
+  function moveSection(key: string, direction: -1 | 1) {
+    setContent((current) => {
+      if (!current) return current;
+      const heroes = current.sections.filter((s) => s.type === "hero");
+      const rest = current.sections.filter((s) => s.type !== "hero");
+      const from = rest.findIndex((s) => s.key === key);
+      const to = from + direction;
+      if (from < 0 || to < 0 || to >= rest.length) return current;
+      return { ...current, sections: [...heroes, ...arrayMove(rest, from, to)] };
+    });
+    scrollUnderTopBar(sectionElementId(key));
+  }
+
+  function startReorder(key: string, clientY: number | null) {
+    dragStartedRef.current = false;
+    reorderPointerY.current = clientY;
+    setInsertAt(null);
+    setReorderKey(key);
+    if (clientY === null) return;
+    const release = () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      if (!dragStartedRef.current) finishReorder(key);
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+  }
+
+  function finishReorder(key: string) {
+    setReorderKey(null);
+    setDragActiveKey(null);
+    document.body.classList.remove("is-dragging");
+    scrollUnderTopBar(sectionElementId(key), "instant");
+  }
+
+  function handleSectionDragStart(event: DragStartEvent) {
+    dragStartedRef.current = true;
+    const key = String(event.active.id);
+    setDragActiveKey(key);
+    if (reorderKey !== key) setReorderKey(key);
+    document.body.classList.add("is-dragging");
+  }
+
+  function handleSectionDragEnd(event: DragEndEvent) {
+    const key = String(event.active.id);
+    const overKey = event.over ? String(event.over.id) : null;
+    if (overKey && overKey !== key) {
+      setContent((current) => {
+        if (!current) return current;
+        const heroes = current.sections.filter((s) => s.type === "hero");
+        const rest = current.sections.filter((s) => s.type !== "hero");
+        const from = rest.findIndex((s) => s.key === key);
+        const to = rest.findIndex((s) => s.key === overKey);
+        if (from < 0 || to < 0) return current;
+        return { ...current, sections: [...heroes, ...arrayMove(rest, from, to)] };
+      });
+    }
+    finishReorder(key);
   }
 
   async function deleteSection(section: PageSection) {
@@ -433,7 +604,14 @@ function EditWorkspaceInner({
         ? { label: "Unsaved changes", tone: "text-accent", dot: "bg-accent" }
         : { label: "All changes saved", tone: "text-emerald-300", dot: "" };
 
-  const existingTypes = content.sections.map((s) => s.type);
+  const movableKeys = content.sections.filter((s) => s.type !== "hero").map((s) => s.key);
+  const dragActiveSection = dragActiveKey
+    ? content.sections.find((s) => s.key === dragActiveKey)
+    : undefined;
+  const describeSection = (key: string) => {
+    const found = content.sections.find((s) => s.key === key);
+    return found ? sectionName(found.type) : "section";
+  };
   const panelOpen =
     selection?.kind === "section" ||
     selection?.kind === "header" ||
@@ -453,6 +631,7 @@ function EditWorkspaceInner({
     <div className="edit-shell min-h-screen bg-background">
       <EditDesktopWarning />
       <header
+        data-edit-topbar
         className={`sticky top-0 z-50 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:px-6 ${
           panelOpen ? "md:pr-[424px]" : ""
         }`}
@@ -579,96 +758,137 @@ function EditWorkspaceInner({
         </div>
 
         <main>
-          {content.sections.map((section, index) => (
-            <div key={section.key}>
+          <DndContext
+            sensors={sectionSensors}
+            collisionDetection={closestCenter}
+            measuring={{
+              droppable: { strategy: MeasuringStrategy.Always },
+              draggable: { measure: (node) => node.getBoundingClientRect() },
+            }}
+            autoScroll={{ threshold: { x: 0, y: 0.12 }, acceleration: 4 }}
+            onDragStart={handleSectionDragStart}
+            onDragEnd={handleSectionDragEnd}
+            onDragCancel={(event) => finishReorder(String(event.active.id))}
+            accessibility={{
+              announcements: {
+                onDragStart: ({ active }) => `Picked up the ${describeSection(String(active.id))} section.`,
+                onDragOver: ({ active, over }) =>
+                  over ? `${describeSection(String(active.id))} is over ${describeSection(String(over.id))}.` : "",
+                onDragEnd: ({ active, over }) =>
+                  over
+                    ? `Dropped the ${describeSection(String(active.id))} section.`
+                    : `${describeSection(String(active.id))} was not moved.`,
+                onDragCancel: ({ active }) => `Cancelled. ${describeSection(String(active.id))} was not moved.`,
+              },
+            }}
+          >
+            <SortableContext items={movableKeys} strategy={verticalListSortingStrategy}>
               <div
-                className={`relative cursor-pointer ${
-                  selection?.kind === "section" &&
-                  selection.key === section.key
-                    ? "ring-2 ring-accent"
-                    : "hover:ring-1 hover:ring-accent/50"
-                } ${section.enabled ? "" : "opacity-50"}`}
-                onClick={() => {
-                  setSelection({ kind: "section", key: section.key });
-                  setProjectTarget(null);
-                }}
+                ref={reorderListRef}
+                key={reorderKey ? "reorder" : "page"}
+                className={reorderKey ? "py-3" : ""}
               >
-                <div className="pointer-events-none absolute right-3 top-3 z-20 flex gap-2">
-                  <span className="rounded-sm bg-background/90 px-2 py-1 text-[10px] uppercase tracking-wide text-accent">
-                    {SECTION_TEMPLATES.find((t) => t.type === section.type)
-                      ?.name || section.type}
-                  </span>
-                  <button
-                    type="button"
-                    className="pointer-events-auto edit-btn rounded-sm border border-line bg-background/90 px-2 py-1 text-[10px] text-cream"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      updateSection({ ...section, enabled: !section.enabled });
-                    }}
-                  >
-                    {section.enabled ? "Hide" : "Show"}
-                  </button>
-                  {section.type !== "hero" ? (
-                    <button
-                      type="button"
-                      className="pointer-events-auto edit-btn-danger-solid rounded-sm px-2 py-1 text-[10px] font-semibold"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void deleteSection(section);
-                      }}
-                    >
-                      Delete
-                    </button>
-                  ) : null}
-                </div>
-                <div
-                  className={section.type === "projects" ? "" : "pointer-events-none"}
-                >
-                  {renderPreview(
-                    section,
-                    content,
-                    section.type === "projects"
-                      ? {
-                          selectedProjectId:
+                {content.sections.map((section, index) => {
+                  const renderBody = (handle?: DragHandleProps, isDragging = false) =>
+                    reorderKey ? (
+                      <div data-section-bar={section.key}>
+                        <CompactSectionBar
+                          section={section}
+                          handle={handle}
+                          placeholder={isDragging}
+                          pinned={section.type === "hero"}
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <div
+                          id={sectionElementId(section.key)}
+                          className={`relative cursor-pointer ${
                             selection?.kind === "section" && selection.key === section.key
-                              ? projectSelection.projectId
-                              : null,
-                          activeGroupId:
-                            selection?.kind === "section" && selection.key === section.key
-                              ? projectSelection.groupId
-                              : null,
-                          onSelectProject: (id) =>
-                            focusProjects(section.key, { projectId: id, groupId: null }),
-                          onSelectGroup: (id) =>
-                            focusProjects(section.key, { projectId: null, groupId: id }),
-                        }
-                      : undefined,
-                  )}
-                </div>
+                              ? "ring-2 ring-accent"
+                              : "hover:ring-1 hover:ring-accent/50"
+                          }`}
+                          onClick={() => selectSection(section.key)}
+                        >
+                          <SectionToolbar
+                            section={section}
+                            handle={handle}
+                            onToggleEnabled={() => updateSection({ ...section, enabled: !section.enabled })}
+                            onDelete={section.type === "hero" ? undefined : () => void deleteSection(section)}
+                          />
+                          <div
+                            className={`${section.type === "projects" ? "" : "pointer-events-none"} ${
+                              section.enabled ? "" : "opacity-40 saturate-50"
+                            }`}
+                          >
+                            {renderPreview(
+                              section,
+                              content,
+                              section.type === "projects"
+                                ? {
+                                    selectedProjectId:
+                                      selection?.kind === "section" && selection.key === section.key
+                                        ? projectSelection.projectId
+                                        : null,
+                                    activeGroupId:
+                                      selection?.kind === "section" && selection.key === section.key
+                                        ? projectSelection.groupId
+                                        : null,
+                                    onSelectProject: (id) =>
+                                      focusProjects(section.key, { projectId: id, groupId: null }),
+                                    onSelectGroup: (id) =>
+                                      focusProjects(section.key, { projectId: null, groupId: id }),
+                                  }
+                                : undefined,
+                            )}
+                          </div>
+                        </div>
+                        <SectionInserter
+                          active={insertAt === index + 1}
+                          positionLabel={
+                            index === content.sections.length - 1
+                              ? "at the end of the page"
+                              : `after ${sectionName(section.type)}`
+                          }
+                          sections={content.sections}
+                          onToggle={() => setInsertAt((value) => (value === index + 1 ? null : index + 1))}
+                          onClose={() => setInsertAt(null)}
+                          onPick={(type) => insertSection(type, index + 1)}
+                        />
+                      </>
+                    );
+                  if (section.type === "hero") return <div key={section.key}>{renderBody()}</div>;
+                  return (
+                    <SortableSection key={section.key} id={section.key}>
+                      {(handle, isDragging) =>
+                        renderBody(
+                          {
+                            ...handle,
+                            onPointerDown: (event) => {
+                              if (event.button === 0) startReorder(section.key, event.clientY);
+                              handle.onPointerDown?.(event);
+                            },
+                            onKeyDown: (event) => {
+                              if (!reorderKey && (event.code === "Space" || event.code === "Enter")) {
+                                event.preventDefault();
+                                startReorder(section.key, null);
+                                return;
+                              }
+                              handle.onKeyDown?.(event);
+                            },
+                          },
+                          isDragging,
+                        )
+                      }
+                    </SortableSection>
+                  );
+                })}
               </div>
-
-              {index < content.sections.length - 1 ? (
-                <div className="relative">
-                  <SectionInserter
-                    active={insertAt === index + 1}
-                    onClick={() =>
-                      setInsertAt((value) =>
-                        value === index + 1 ? null : index + 1,
-                      )
-                    }
-                  />
-                  {insertAt === index + 1 ? (
-                    <TemplatePopover
-                      open
-                      existingTypes={existingTypes}
-                      onClose={() => setInsertAt(null)}
-                      onPick={(type) => insertSection(type, index + 1)}
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          ))}
+            </SortableContext>
+            <DragOverlay dropAnimation={null}>
+              {dragActiveSection ? <CompactSectionBar section={dragActiveSection} lifted handle={{}} /> : null}
+            </DragOverlay>
+          </DndContext>
         </main>
 
         <div
@@ -753,6 +973,15 @@ function EditWorkspaceInner({
             canDelete={selectedSection.type !== "hero"}
             projectTarget={projectTarget}
             onProjectSelectionChange={setProjectSelection}
+            order={
+              selectedSection.type === "hero"
+                ? undefined
+                : {
+                    index: movableKeys.indexOf(selectedSection.key),
+                    total: movableKeys.length,
+                    onMove: (direction) => moveSection(selectedSection.key, direction),
+                  }
+            }
             onDelete={
               selectedSection.type === "hero"
                 ? undefined
@@ -936,13 +1165,8 @@ function renderPreview(
   content: SiteContent,
   projectsEditor?: ProjectsEditorHooks,
 ) {
-  if (!section.enabled) {
-    return (
-      <div className="section-pad text-center text-sm text-muted">
-        Hidden section — turn on “Show on website” to display
-      </div>
-    );
-  }
+  const empty = emptySectionMessage(section);
+  if (empty) return <EmptySectionCard section={section} message={empty} />;
   switch (section.type) {
     case "hero":
       return (

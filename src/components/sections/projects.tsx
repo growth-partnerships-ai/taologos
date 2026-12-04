@@ -70,6 +70,8 @@ export function Projects({
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [selectedProjectId]);
 
+  if (!content.items.length) return null;
+
   return (
     <section id="projects" className="section-pad border-t border-line">
       <div className="mx-auto max-w-7xl">
