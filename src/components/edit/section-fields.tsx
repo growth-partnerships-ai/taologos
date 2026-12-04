@@ -212,7 +212,6 @@ export function SectionFields({
                         credentials: previous.filter((_, i) => i !== index),
                       })
                     }
-                    onUndo={() => patchData({ credentials: previous })}
                   />
                   <button
                     type="button"
@@ -456,7 +455,6 @@ export function SectionFields({
                           content.contacts.filter((_, i) => i !== index),
                         )
                       }
-                      onUndo={() => onChangeContacts?.(content.contacts)}
                     />
                     <button
                       type="button"
@@ -854,7 +852,6 @@ function ListEditor({
                 onRemove={() =>
                   onChange(previous.filter((_, i) => i !== index))
                 }
-                onUndo={() => onChange(previous)}
               />
               <button
                 type="button"
@@ -966,7 +963,6 @@ function StatsEditor({
               onRemove={() =>
                 onChange(previous.filter((_, i) => i !== index))
               }
-              onUndo={() => onChange(previous)}
             />
           </li>
           );
@@ -1012,7 +1008,6 @@ function GalleryImagesEditor({
               onRemove={() =>
                 onChange(previous.filter((_, i) => i !== index))
               }
-              onUndo={() => onChange(previous)}
             />
             <button
               type="button"
@@ -1078,7 +1073,6 @@ function LogosEditor({
               onRemove={() =>
                 onChange(previous.filter((_, i) => i !== index))
               }
-              onUndo={() => onChange(previous)}
             />
           </li>
           );
@@ -1185,7 +1179,6 @@ function TestimonialsEditor({
               onRemove={() =>
                 onChange(previous.filter((_, i) => i !== index))
               }
-              onUndo={() => onChange(previous)}
             />
           </li>
           );
@@ -1323,10 +1316,7 @@ function RecognitionEditor({
                     onChange(previous.filter((row) => row.id !== removedId));
                     setSelectedId(null);
                   }}
-                  onUndo={() => {
-                    onChange(previous);
-                    setSelectedId(removedId);
-                  }}
+                  afterUndo={() => setSelectedId(removedId)}
                 />
               </div>
             );
@@ -1407,7 +1397,6 @@ function TeamEditor({
               onRemove={() =>
                 onChange(previous.filter((_, i) => i !== index))
               }
-              onUndo={() => onChange(previous)}
             />
           </li>
           );

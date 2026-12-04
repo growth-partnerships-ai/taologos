@@ -10,7 +10,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { useContainedScroll } from "@/components/edit/use-contained-scroll";
+import { applyUndo, planUndo } from "@/lib/content/undo";
 
 export type ConfirmOptions = {
   title: string;
@@ -27,13 +29,24 @@ export type RemoveWithUndoOptions = {
   confirmLabel?: string;
   toastMessage: string;
   apply: () => void;
-  undo: () => void;
+  /** UI follow-up after the removed content is put back (e.g. reselect it). */
+  afterUndo?: () => void;
 };
+
+/** Lets undo restore only what a removal changed, on top of later edits. */
+export type ContentAccess = {
+  get: () => unknown;
+  update: (fn: (current: unknown) => unknown) => void;
+};
+
+export type NoticeTone = "success" | "error" | "info";
 
 type EditActionsValue = {
   confirm: (options: ConfirmOptions) => Promise<boolean>;
   removeWithUndo: (options: RemoveWithUndoOptions) => Promise<boolean>;
   showUndoToast: (message: string, onUndo: () => void) => void;
+  notify: (message: string, tone?: NoticeTone) => void;
+  registerContentAccess: (access: ContentAccess | null) => void;
 };
 
 const EditActionsContext = createContext<EditActionsValue | null>(null);
@@ -59,12 +72,44 @@ type ToastState = {
   remainingMs: number;
 };
 
+type NoticeState = { id: number; message: string; tone: NoticeTone };
+
+const NOTICE_MS = 4_000;
+
 export function EditActionsProvider({ children }: { children: ReactNode }) {
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const toastTickRef = useRef<number | null>(null);
   const toastIdRef = useRef(0);
+  const [notice, setNotice] = useState<NoticeState | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const contentAccessRef = useRef<ContentAccess | null>(null);
+
+  const registerContentAccess = useCallback((access: ContentAccess | null) => {
+    contentAccessRef.current = access;
+  }, []);
+
+  const dismissNotice = useCallback(() => {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = null;
+    setNotice(null);
+  }, []);
+
+  const notify = useCallback(
+    (message: string, tone: NoticeTone = "info") => {
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = null;
+      const id = ++toastIdRef.current;
+      setNotice({ id, message, tone });
+      if (tone !== "error") {
+        noticeTimerRef.current = window.setTimeout(() => {
+          setNotice((current) => (current?.id === id ? null : current));
+        }, NOTICE_MS);
+      }
+    },
+    [],
+  );
 
   const clearToastTimers = useCallback(() => {
     if (toastTimerRef.current) {
@@ -105,7 +150,13 @@ export function EditActionsProvider({ children }: { children: ReactNode }) {
     [clearToastTimers, dismissToast],
   );
 
-  useEffect(() => () => clearToastTimers(), [clearToastTimers]);
+  useEffect(
+    () => () => {
+      clearToastTimers();
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    },
+    [clearToastTimers],
+  );
 
   const confirm = useCallback((options: ConfirmOptions) => {
     return new Promise<boolean>((resolve) => {
@@ -123,16 +174,23 @@ export function EditActionsProvider({ children }: { children: ReactNode }) {
         danger: true,
       });
       if (!ok) return false;
-      options.apply();
-      showUndoToast(options.toastMessage, options.undo);
+      const access = contentAccessRef.current;
+      const before = access?.get();
+      flushSync(() => options.apply());
+      const after = access?.get();
+      const plan = access ? planUndo(before, after) : [];
+      showUndoToast(options.toastMessage, () => {
+        access?.update((current) => applyUndo(plan, current));
+        options.afterUndo?.();
+      });
       return true;
     },
     [confirm, showUndoToast],
   );
 
   const value = useMemo(
-    () => ({ confirm, removeWithUndo, showUndoToast }),
-    [confirm, removeWithUndo, showUndoToast],
+    () => ({ confirm, removeWithUndo, showUndoToast, notify, registerContentAccess }),
+    [confirm, removeWithUndo, showUndoToast, notify, registerContentAccess],
   );
 
   return (
@@ -157,8 +215,45 @@ export function EditActionsProvider({ children }: { children: ReactNode }) {
         />
       ) : null}
 
+      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[90] flex flex-col items-center gap-2 px-4">
+      {notice ? (
+        <div
+          key={notice.id}
+          data-edit-notice={notice.tone}
+          className={`pointer-events-auto flex w-full max-w-lg items-center gap-3 border px-4 py-3 shadow-xl ${
+            notice.tone === "error"
+              ? "border-red-400/60 bg-[#2a1214] text-red-100"
+              : notice.tone === "success"
+                ? "border-emerald-400/50 bg-surface text-cream"
+                : "border-line bg-surface text-cream"
+          }`}
+          role={notice.tone === "error" ? "alert" : "status"}
+          aria-live={notice.tone === "error" ? "assertive" : "polite"}
+        >
+          <span
+            aria-hidden="true"
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+              notice.tone === "error"
+                ? "bg-red-500/80 text-white"
+                : notice.tone === "success"
+                  ? "bg-emerald-500/80 text-background"
+                  : "bg-accent/80 text-background"
+            }`}
+          >
+            {notice.tone === "error" ? "!" : notice.tone === "success" ? "✓" : "i"}
+          </span>
+          <p className="min-w-0 flex-1 text-sm">{notice.message}</p>
+          <button
+            type="button"
+            className="edit-btn shrink-0 rounded-sm border border-line px-2 py-1.5 text-xs text-muted"
+            aria-label="Dismiss"
+            onClick={dismissNotice}
+          >
+            ✕
+          </button>
+        </div>
+      ) : null}
       {toast ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[90] flex justify-center px-4">
           <div
             className="pointer-events-auto flex w-full max-w-lg items-center gap-3 border border-line bg-surface px-4 py-3 shadow-xl"
             role="status"
@@ -189,8 +284,8 @@ export function EditActionsProvider({ children }: { children: ReactNode }) {
               ✕
             </button>
           </div>
-        </div>
       ) : null}
+      </div>
     </EditActionsContext.Provider>
   );
 }
@@ -278,7 +373,7 @@ export function RemoveButton({
   toastMessage,
   confirmLabel = "Remove",
   onRemove,
-  onUndo,
+  afterUndo,
   children = "Remove",
   className = "edit-btn edit-btn-danger text-xs text-red-300",
 }: {
@@ -287,7 +382,7 @@ export function RemoveButton({
   toastMessage: string;
   confirmLabel?: string;
   onRemove: () => void;
-  onUndo: () => void;
+  afterUndo?: () => void;
   children?: ReactNode;
   className?: string;
 }) {
@@ -303,7 +398,7 @@ export function RemoveButton({
           confirmLabel,
           toastMessage,
           apply: onRemove,
-          undo: onUndo,
+          afterUndo,
         });
       }}
     >

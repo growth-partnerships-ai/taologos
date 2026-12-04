@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Contact } from "@/components/sections/contact";
 import { ClientsMarquee } from "@/components/sections/clients-marquee";
 import { Gallery } from "@/components/sections/gallery";
@@ -23,6 +30,7 @@ import {
   useEditActions,
   RemoveButton,
 } from "@/components/edit/edit-actions";
+import { ConflictDialog } from "@/components/edit/conflict-dialog";
 import { EditDesktopWarning } from "@/components/edit/desktop-warning";
 import { EditSidePanel } from "@/components/edit/side-panel";
 import { SectionInserter } from "@/components/edit/section-inserter";
@@ -34,9 +42,11 @@ import type {
 import { TemplatePopover } from "@/components/edit/template-popover";
 import { UnsavedChangesDialog } from "@/components/edit/unsaved-dialog";
 import { UsersPanel } from "@/components/edit/users-panel";
+import { normalizeSiteProjectOrder } from "@/lib/content/projects";
 import { createSectionDefaults } from "@/lib/content/section-defaults";
 import { SECTION_TEMPLATES, type SectionType } from "@/lib/content/sections";
 import type { PageSection, SiteContent } from "@/lib/content/types";
+import { clearDraft, readDraft, writeDraft, type EditDraft } from "@/lib/edit-draft";
 
 type EditUser = {
   email: string;
@@ -45,6 +55,23 @@ type EditUser = {
 };
 
 let projectFocusNonce = 0;
+
+const SAVE_MESSAGES = {
+  offline: "Couldn't save. Check your internet connection and try again.",
+  signedOut:
+    "You've been signed out. Sign in again, then click Save. Your changes are kept in this browser.",
+  generic: "Couldn't save. Please try again.",
+};
+
+type SaveResult = { status: "ok" } | { status: "conflict" } | { status: "error"; message: string };
+
+type Conflict = { updatedAt: string | null; updatedBy: string | null };
+
+function formatDraftTime(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "earlier";
+  return date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
 
 type Selection =
   | { kind: "section"; key: string }
@@ -73,15 +100,21 @@ function EditWorkspaceInner({
   user: EditUser;
   onSignOut: () => void;
 }) {
-  const { removeWithUndo } = useEditActions();
+  const { removeWithUndo, confirm, notify, registerContentAccess } = useEditActions();
   const [content, setContent] = useState<SiteContent | null>(null);
   const [savedJson, setSavedJson] = useState("");
+  const [version, setVersion] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState("");
+  const [conflict, setConflict] = useState<Conflict | null>(null);
+  const [conflictBusy, setConflictBusy] = useState(false);
+  const [draftOffer, setDraftOffer] = useState<EditDraft | null>(null);
+  const [unsavedSaving, setUnsavedSaving] = useState(false);
+  const [unsavedError, setUnsavedError] = useState("");
   const [selection, setSelection] = useState<Selection>(null);
   const [insertAt, setInsertAt] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saveFlash, setSaveFlash] = useState(false);
-  const [toast, setToast] = useState("");
   const [unsavedOpen, setUnsavedOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [usersOpen, setUsersOpen] = useState(false);
@@ -105,16 +138,50 @@ function EditWorkspaceInner({
     [content, savedJson],
   );
 
+  const contentRef = useRef(content);
+  useLayoutEffect(() => {
+    contentRef.current = content;
+  }, [content]);
+
+  useEffect(() => {
+    registerContentAccess({
+      get: () => contentRef.current,
+      update: (fn) =>
+        setContent((current) =>
+          current ? normalizeSiteProjectOrder(fn(current) as SiteContent) : current,
+        ),
+    });
+    return () => registerContentAccess(null);
+  }, [registerContentAccess]);
+
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await fetch("/api/edit/content");
-    const data = (await res.json()) as { content?: SiteContent; error?: string };
-    if (data.content) {
-      setContent(data.content);
-      setSavedJson(JSON.stringify(data.content));
+    setLoadError(false);
+    try {
+      const res = await fetch("/api/edit/content", { cache: "no-store" });
+      const data = (await res.json()) as {
+        content?: SiteContent;
+        version?: Conflict;
+        error?: string;
+      };
+      if (data.content) {
+        const json = JSON.stringify(data.content);
+        setContent(data.content);
+        setSavedJson(json);
+        setVersion(data.version?.updatedAt ?? null);
+        setSaveError("");
+        const draft = readDraft(user.email);
+        if (draft && JSON.stringify(draft.content) !== json) setDraftOffer(draft);
+        else if (draft) clearDraft(user.email);
+      } else {
+        setLoadError(true);
+      }
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  }, []);
+  }, [user.email]);
 
   useEffect(() => {
     void load();
@@ -130,38 +197,136 @@ function EditWorkspaceInner({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
-  function discardChanges() {
+  useEffect(() => {
+    if (loading || !content || draftOffer) return;
+    const timer = window.setTimeout(() => {
+      if (dirty) {
+        writeDraft(user.email, {
+          content,
+          savedAt: new Date().toISOString(),
+          baseUpdatedAt: version,
+        });
+      } else {
+        clearDraft(user.email);
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [content, dirty, version, loading, draftOffer, user.email]);
+
+  async function discardChanges() {
     if (!savedJson) return;
-    try {
-      setContent(JSON.parse(savedJson) as SiteContent);
-      setToast("Changes discarded");
-      window.setTimeout(() => setToast(""), 2000);
-    } catch {
-      setToast("Could not discard changes");
-    }
+    const ok = await confirm({
+      title: "Discard all unsaved changes?",
+      description: "Everything since your last save will be removed.",
+      confirmLabel: "Discard changes",
+      cancelLabel: "Keep editing",
+      danger: true,
+    });
+    if (!ok) return;
+    const restored = JSON.parse(savedJson) as SiteContent;
+    setContent(restored);
+    setSaveError("");
+    clearDraft(user.email);
+    setProjectTarget(null);
+    setSelection((current) =>
+      current?.kind === "section" &&
+      !restored.sections.some((s) => s.key === current.key)
+        ? null
+        : current,
+    );
+    notify("Changes discarded.", "info");
   }
 
-  async function saveAll() {
-    if (!content) return;
+  async function saveAll(force = false): Promise<SaveResult> {
+    if (!content) return { status: "error", message: SAVE_MESSAGES.generic };
     setSaving(true);
+    const fail = (message: string): SaveResult => {
+      setSaveError(message);
+      notify(message, "error");
+      return { status: "error", message };
+    };
     try {
       const res = await fetch("/api/edit/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, baseUpdatedAt: version, force }),
       });
-      const data = (await res.json()) as { error?: string; message?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        updatedAt?: string | null;
+        updatedBy?: string | null;
+      };
+      if (res.status === 409 && data.error === "conflict") {
+        setConflict({ updatedAt: data.updatedAt ?? null, updatedBy: data.updatedBy ?? null });
+        return { status: "conflict" };
+      }
+      if (res.status === 401) return fail(SAVE_MESSAGES.signedOut);
       if (!res.ok) {
-        setToast(data.error || "Save failed");
-        return;
+        console.warn("Save failed:", res.status, data.error);
+        return fail(SAVE_MESSAGES.generic);
       }
       setSavedJson(JSON.stringify(content));
-      setSaveFlash(true);
-      setToast(data.message || "Saved");
-      window.setTimeout(() => setSaveFlash(false), 1600);
+      setVersion(data.updatedAt ?? null);
+      setSaveError("");
+      notify("Saved: the live site is updated.", "success");
+      return { status: "ok" };
+    } catch {
+      return fail(SAVE_MESSAGES.offline);
     } finally {
       setSaving(false);
     }
+  }
+
+  function runPendingAction() {
+    setUnsavedOpen(false);
+    setUnsavedError("");
+    const action = pendingAction;
+    setPendingAction(null);
+    action?.();
+  }
+
+  async function saveFromUnsavedDialog() {
+    setUnsavedSaving(true);
+    setUnsavedError("");
+    const result = await saveAll();
+    setUnsavedSaving(false);
+    if (result.status === "ok") runPendingAction();
+    else if (result.status === "error") setUnsavedError(result.message);
+  }
+
+  async function loadTheirVersion() {
+    setConflict(null);
+    clearDraft(user.email);
+    setDraftOffer(null);
+    setSelection(null);
+    setProjectTarget(null);
+    await load();
+    notify("Loaded the latest saved version.", "info");
+    if (unsavedOpen) runPendingAction();
+  }
+
+  async function saveMineAnyway() {
+    setConflictBusy(true);
+    const result = await saveAll(true);
+    setConflictBusy(false);
+    setConflict(null);
+    if (unsavedOpen) {
+      if (result.status === "ok") runPendingAction();
+      else if (result.status === "error") setUnsavedError(result.message);
+    }
+  }
+
+  function restoreDraft() {
+    if (!draftOffer) return;
+    setContent(draftOffer.content);
+    setVersion(draftOffer.baseUpdatedAt);
+    setDraftOffer(null);
+    notify("Your unsaved changes were restored. Click Save all to publish them.", "info");
+  }
+
+  function dismissDraft() {
+    clearDraft(user.email);
+    setDraftOffer(null);
   }
 
   function requestLeave(action: () => void) {
@@ -187,7 +352,7 @@ function EditWorkspaceInner({
       type === "hero" &&
       content.sections.some((s) => s.type === "hero")
     ) {
-      setToast("Only one Hero section is allowed.");
+      notify("Only one Hero section is allowed.", "error");
       return;
     }
     const created = createSectionDefaults(type);
@@ -200,7 +365,6 @@ function EditWorkspaceInner({
 
   async function deleteSection(section: PageSection) {
     if (!content || section.type === "hero") return;
-    const previousSections = content.sections;
     const previousSelection = selection;
     const name =
       SECTION_TEMPLATES.find((t) => t.type === section.type)?.name ||
@@ -208,7 +372,7 @@ function EditWorkspaceInner({
 
     await removeWithUndo({
       title: "Remove the whole section?",
-      description: `This removes the “${name}” section from the page. You can undo for a few seconds after.`,
+      description: `This removes the “${name}” section and everything in it. You can undo for a few seconds after.\n\nWant to keep the content? Use Hide instead.`,
       confirmLabel: "Remove section",
       toastMessage: "Section removed.",
       apply: () => {
@@ -226,12 +390,10 @@ function EditWorkspaceInner({
             : current,
         );
       },
-      undo: () => {
-        setContent((current) =>
-          current ? { ...current, sections: previousSections } : current,
-        );
-        setSelection(previousSelection);
-      },
+      afterUndo:
+        previousSelection?.kind === "section" && previousSelection.key === section.key
+          ? () => setSelection(previousSelection)
+          : undefined,
     });
   }
 
@@ -242,11 +404,34 @@ function EditWorkspaceInner({
 
   if (loading || !content) {
     return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p className="text-muted">Loading editor…</p>
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        {loadError && !loading ? (
+          <>
+            <p className="text-cream">
+              Couldn&apos;t load the editor. Check your internet connection and try again.
+            </p>
+            <button
+              type="button"
+              className="edit-btn rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background"
+              onClick={() => void load()}
+            >
+              Try again
+            </button>
+          </>
+        ) : (
+          <p className="text-muted">Loading editor…</p>
+        )}
       </main>
     );
   }
+
+  const status = saving
+    ? { label: "Saving…", tone: "text-muted", dot: "bg-muted animate-pulse" }
+    : saveError
+      ? { label: "Couldn't save", tone: "text-red-300", dot: "bg-red-500" }
+      : dirty
+        ? { label: "Unsaved changes", tone: "text-accent", dot: "bg-accent" }
+        : { label: "All changes saved", tone: "text-emerald-300", dot: "" };
 
   const existingTypes = content.sections.map((s) => s.type);
   const panelOpen =
@@ -280,6 +465,19 @@ function EditWorkspaceInner({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`mr-1 inline-flex min-w-[9.5rem] items-center justify-end gap-2 text-xs ${status.tone}`}
+              role="status"
+              aria-live="polite"
+              data-testid="save-status"
+            >
+              {status.dot ? (
+                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${status.dot}`} />
+              ) : (
+                <span aria-hidden="true">✓</span>
+              )}
+              {status.label}
+            </span>
             {user.role === "superadmin" ? (
               <button
                 type="button"
@@ -293,26 +491,26 @@ function EditWorkspaceInner({
               href="/"
               target="_blank"
               rel="noreferrer"
+              title="Opens the published website in a new tab. Unsaved changes aren't shown there."
               className="edit-btn rounded-sm border border-line px-3 py-2 text-xs font-semibold text-cream"
             >
-              Preview
+              Preview live site
             </a>
-            {dirty ? (
-              <button
-                type="button"
-                className="edit-btn rounded-sm border border-line px-3 py-2 text-xs font-semibold text-cream"
-                onClick={discardChanges}
-              >
-                Discard changes
-              </button>
-            ) : null}
+            <button
+              type="button"
+              disabled={saving || !dirty}
+              className="edit-btn rounded-sm border border-line px-3 py-2 text-xs font-semibold text-cream disabled:opacity-40"
+              onClick={() => void discardChanges()}
+            >
+              Discard changes
+            </button>
             <button
               type="button"
               disabled={saving || !dirty}
               className="edit-btn rounded-sm bg-accent px-3 py-2 text-xs font-semibold text-background disabled:opacity-50"
               onClick={() => void saveAll()}
             >
-              {saving ? "Saving…" : saveFlash ? "Saved" : "Save all"}
+              {saving ? "Saving…" : "Save all"}
             </button>
             <button
               type="button"
@@ -328,10 +526,38 @@ function EditWorkspaceInner({
             </button>
           </div>
         </div>
-        {toast ? (
-          <p className="mx-auto mt-2 max-w-[1600px] text-xs text-accent">{toast}</p>
+        {draftOffer ? (
+          <div
+            className="mx-auto mt-3 max-w-[1600px] border border-accent/40 bg-accent/10 px-4 py-3"
+            role="region"
+            aria-label="Unsaved changes from earlier"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-cream">
+                You have changes from {formatDraftTime(draftOffer.savedAt)} that
+                weren&apos;t saved. Do you want them back?
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="edit-btn rounded-sm bg-accent px-3 py-2 text-xs font-semibold text-background"
+                  onClick={restoreDraft}
+                >
+                  Restore them
+                </button>
+                <button
+                  type="button"
+                  className="edit-btn rounded-sm border border-line px-3 py-2 text-xs font-semibold text-cream"
+                  onClick={dismissDraft}
+                >
+                  Discard
+                </button>
+              </div>
+            </div>
+          </div>
         ) : null}
       </header>
+
 
       <div
         className={`mx-auto max-w-[1600px] ${panelOpen ? "md:pr-[400px]" : ""}`}
@@ -469,7 +695,7 @@ function EditWorkspaceInner({
             className="edit-btn w-full rounded-sm bg-accent px-3 py-2 text-sm font-semibold text-background disabled:opacity-50"
             onClick={() => void saveAll()}
           >
-            {saving ? "Saving…" : saveFlash ? "Saved" : "Save all"}
+            {saving ? "Saving…" : "Save all"}
           </button>
         }
       >
@@ -540,23 +766,28 @@ function EditWorkspaceInner({
 
       <UnsavedChangesDialog
         open={unsavedOpen}
+        saving={unsavedSaving}
+        error={unsavedError}
         onCancel={() => {
           setUnsavedOpen(false);
+          setUnsavedError("");
           setPendingAction(null);
         }}
         onDiscard={() => {
-          setUnsavedOpen(false);
-          const action = pendingAction;
-          setPendingAction(null);
-          action?.();
+          clearDraft(user.email);
+          runPendingAction();
         }}
-        onSave={async () => {
-          await saveAll();
-          setUnsavedOpen(false);
-          const action = pendingAction;
-          setPendingAction(null);
-          action?.();
-        }}
+        onSave={() => void saveFromUnsavedDialog()}
+      />
+
+      <ConflictDialog
+        open={conflict !== null}
+        updatedAt={conflict?.updatedAt ?? null}
+        updatedBy={conflict?.updatedBy ?? null}
+        busy={conflictBusy}
+        onLoadTheirs={() => void loadTheirVersion()}
+        onSaveMine={() => void saveMineAnyway()}
+        onCancel={() => setConflict(null)}
       />
 
       {usersOpen && user.role === "superadmin" ? (
@@ -655,7 +886,6 @@ function HeaderFields({
         </div>
         <ul className="space-y-2">
           {content.nav.links.map((link, index) => {
-            const snapshotLinks = content.nav.links;
             return (
               <li key={link.id} className="space-y-2 border border-line p-2">
                 <input
@@ -691,13 +921,7 @@ function HeaderFields({
                       },
                     })
                   }
-                  onUndo={() =>
-                    onChange({
-                      ...content,
-                      nav: { ...content.nav, links: snapshotLinks },
-                    })
-                  }
-                />
+/>
               </li>
             );
           })}

@@ -504,7 +504,6 @@ export function ProjectsEditor({
         });
         setEditingGroupId(null);
       },
-      undo: () => onChange({ ...section, data: previous }),
     });
   }
 
@@ -520,15 +519,11 @@ export function ProjectsEditor({
         setSelectedProjectId(null);
         setLastOpenedId(null);
       },
-      undo: () => {
-        onChange({ ...section, data: previous });
-        openProject(project.id);
-      },
+      afterUndo: () => openProject(project.id),
     });
   }
 
   function removePhoto(project: ProjectItem) {
-    const previousImage = project.image;
     void removeWithUndo({
       title: "Remove this photo?",
       description:
@@ -536,7 +531,6 @@ export function ProjectsEditor({
       confirmLabel: "Remove photo",
       toastMessage: "Photo removed.",
       apply: () => patchProject(project.id, { image: "" }),
-      undo: () => patchProject(project.id, { image: previousImage }),
     });
   }
 

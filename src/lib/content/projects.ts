@@ -77,3 +77,15 @@ export function normalizeSiteProjects(content: SiteContent): SiteContent {
     ),
   };
 }
+
+/** Re-sorts and renumbers projects only (no photo clean-up); used after editor undo. */
+export function normalizeSiteProjectOrder(content: SiteContent): SiteContent {
+  return {
+    ...content,
+    sections: content.sections.map((section): PageSection =>
+      section.type === "projects"
+        ? { ...section, data: { ...section.data, ...normalizeProjectOrder(section.data) } }
+        : section,
+    ),
+  };
+}
