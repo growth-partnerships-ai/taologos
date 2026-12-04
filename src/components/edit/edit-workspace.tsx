@@ -247,7 +247,11 @@ function EditWorkspaceInner({
   return (
     <div className="edit-shell min-h-screen bg-background">
       <EditDesktopWarning />
-      <header className="sticky top-0 z-50 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:px-6">
+      <header
+        className={`sticky top-0 z-50 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:px-6 ${
+          panelOpen ? "md:pr-[424px]" : ""
+        }`}
+      >
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
           <div>
             <p className="eyebrow">Editing website</p>
@@ -463,6 +467,7 @@ function EditWorkspaceInner({
         ) : null}
         {selectedSection ? (
           <SectionFields
+            key={selectedSection.key}
             section={selectedSection}
             content={content}
             onChange={updateSection}

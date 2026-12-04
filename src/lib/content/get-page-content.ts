@@ -8,6 +8,7 @@ import {
 } from "@/lib/sanity/queries";
 import { seedContent } from "./seed";
 import { resolveBrandLogo } from "./logo";
+import { normalizeSiteProjects } from "./projects";
 import { SECTION_TYPE_TO_ID } from "./sections";
 import type {
   ContactEntry,
@@ -96,7 +97,7 @@ function mapProjects(rows: SanityProject[] | null | undefined): ProjectItem[] {
       location: row.location || "",
       scope: row.scope || "",
       group: row.group!,
-      image: row.image || "/images/project-01.jpg",
+      image: row.image || "",
       featured: Boolean(row.featured),
       testimonial:
         row.testimonial?.quote && row.testimonial?.attribution
@@ -634,6 +635,10 @@ async function loadEditSnapshot(): Promise<SiteContent | null> {
 }
 
 export async function getPageContent(language = "en"): Promise<SiteContent> {
+  return normalizeSiteProjects(await loadPageContent(language));
+}
+
+async function loadPageContent(language: string): Promise<SiteContent> {
   void language;
   // Always read current CMS state — never serve a multi-minute ISR shell.
   await connection();

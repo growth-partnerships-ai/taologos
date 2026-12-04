@@ -11,11 +11,9 @@ import type {
   TeamMember,
   TestimonialItem,
 } from "@/lib/content/types";
-import {
-  RemoveButton,
-  useEditActions,
-} from "@/components/edit/edit-actions";
+import { RemoveButton } from "@/components/edit/edit-actions";
 import { ImageUploadField } from "@/components/edit/image-upload-field";
+import { ProjectsEditor } from "@/components/edit/projects-editor";
 
 function Field({
   label,
@@ -54,6 +52,9 @@ export function SectionFields({
   onDelete,
   canDelete,
 }: Props) {
+  const [projectOpen, setProjectOpen] = useState(false);
+  const drilledIn = section.type === "projects" && projectOpen;
+
   function patchData(partial: Record<string, unknown>) {
     onChange({
       ...section,
@@ -63,14 +64,16 @@ export function SectionFields({
 
   return (
     <div className="space-y-4">
-      <label className="flex items-center gap-2 text-sm text-cream">
-        <input
-          type="checkbox"
-          checked={section.enabled}
-          onChange={onToggleEnabled}
-        />
-        Show on website
-      </label>
+      {drilledIn ? null : (
+        <label className="flex items-center gap-2 text-sm text-cream">
+          <input
+            type="checkbox"
+            checked={section.enabled}
+            onChange={onToggleEnabled}
+          />
+          Show on website
+        </label>
+      )}
 
       {section.type === "hero" ? (
         <>
@@ -481,7 +484,11 @@ export function SectionFields({
       ) : null}
 
       {section.type === "projects" ? (
-        <ProjectsEditor section={section} onChange={onChange} />
+        <ProjectsEditor
+          section={section}
+          onChange={onChange}
+          onDrillChange={setProjectOpen}
+        />
       ) : null}
 
       {section.type === "simpleText" ? (
@@ -752,7 +759,7 @@ export function SectionFields({
         </>
       ) : null}
 
-      {canDelete && onDelete ? (
+      {canDelete && onDelete && !drilledIn ? (
         <button
           type="button"
           className="edit-btn-danger-solid mt-6 w-full rounded-sm px-3 py-3 text-sm font-semibold"
@@ -864,423 +871,6 @@ function ListEditor({
           );
         })}
       </ul>
-    </div>
-  );
-}
-
-function ProjectsEditor({
-  section,
-  onChange,
-}: {
-  section: Extract<PageSection, { type: "projects" }>;
-  onChange: (section: PageSection) => void;
-}) {
-  const data = section.data;
-  const { removeWithUndo } = useEditActions();
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
-    null,
-  );
-  const selected = data.items.find((p) => p.id === selectedProjectId);
-
-  function patch(partial: Partial<typeof data>) {
-    onChange({ ...section, data: { ...data, ...partial } });
-  }
-
-  return (
-    <div className="space-y-4">
-      <Field label="Title">
-        <input
-          className={inputClass}
-          value={data.title}
-          onChange={(e) => patch({ title: e.target.value })}
-        />
-      </Field>
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted">Categories</p>
-        <button
-          type="button"
-          className="edit-btn text-xs text-accent"
-          onClick={() => {
-            const id = `cat-${Date.now()}`;
-            patch({
-              groups: [
-                ...data.groups,
-                { id, label: "New category", blurb: "" },
-              ],
-            });
-          }}
-        >
-          Add category
-        </button>
-      </div>
-      <ul className="space-y-2">
-        {data.groups.map((group, index) => (
-          <li key={group.id} className="border border-line p-2">
-            <button
-              type="button"
-              className="edit-btn w-full text-left text-sm font-semibold text-cream"
-              onClick={() => setSelectedProjectId(null)}
-            >
-              {group.label}
-            </button>
-            <input
-              className={`${inputClass} mt-2`}
-              value={group.label}
-              onChange={(e) => {
-                const groups = data.groups.map((g, i) =>
-                  i === index ? { ...g, label: e.target.value } : g,
-                );
-                patch({ groups });
-              }}
-            />
-            <textarea
-              className={`${inputClass} mt-2`}
-              rows={2}
-              placeholder="Blurb (optional)"
-              value={group.blurb}
-              onChange={(e) => {
-                const groups = data.groups.map((g, i) =>
-                  i === index ? { ...g, blurb: e.target.value } : g,
-                );
-                patch({ groups });
-              }}
-            />
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="edit-btn text-xs text-accent"
-                onClick={() => {
-                  const id = `p-${Date.now()}`;
-                  patch({
-                    items: [
-                      ...data.items,
-                      {
-                        id,
-                        number: String(data.items.length + 1).padStart(2, "0"),
-                        title: "New project",
-                        client: "",
-                        typology: "",
-                        location: "",
-                        scope: "",
-                        group: group.id,
-                        image: "/images/project-01.jpg",
-                      },
-                    ],
-                    projectIds: [...data.projectIds, id],
-                  });
-                  setSelectedProjectId(id);
-                }}
-              >
-                Add project
-              </button>
-              <button
-                type="button"
-                className="edit-btn text-xs text-muted"
-                disabled={index === 0}
-                onClick={() => {
-                  if (index === 0) return;
-                  const groups = [...data.groups];
-                  [groups[index - 1], groups[index]] = [
-                    groups[index],
-                    groups[index - 1],
-                  ];
-                  patch({ groups });
-                }}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="edit-btn text-xs text-muted"
-                disabled={index === data.groups.length - 1}
-                onClick={() => {
-                  if (index >= data.groups.length - 1) return;
-                  const groups = [...data.groups];
-                  [groups[index + 1], groups[index]] = [
-                    groups[index],
-                    groups[index + 1],
-                  ];
-                  patch({ groups });
-                }}
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                className="edit-btn edit-btn-danger text-xs text-red-300"
-                onClick={() => {
-                  const inGroup = data.items.filter((p) => p.group === group.id);
-                  const previousGroups = data.groups;
-                  const previousItems = data.items;
-                  const previousProjectIds = data.projectIds;
-                  if (inGroup.length) {
-                    const projectList = inGroup
-                      .map((p) => `• ${p.title}`)
-                      .join("\n");
-                    void removeWithUndo({
-                      title: "Remove this category and its projects?",
-                      description: `The following projects will be removed:\n\n${projectList}\n\nYou can undo for a few seconds after.`,
-                      toastMessage: "Category and projects removed.",
-                      apply: () => {
-                        patch({
-                          groups: previousGroups.filter(
-                            (g) => g.id !== group.id,
-                          ),
-                          items: previousItems.filter(
-                            (p) => p.group !== group.id,
-                          ),
-                          projectIds: previousProjectIds.filter(
-                            (id) => !inGroup.some((p) => p.id === id),
-                          ),
-                        });
-                      },
-                      undo: () => {
-                        patch({
-                          groups: previousGroups,
-                          items: previousItems,
-                          projectIds: previousProjectIds,
-                        });
-                      },
-                    });
-                  } else {
-                    void removeWithUndo({
-                      title: "Remove this category?",
-                      description:
-                        "This removes the empty category. You can undo for a few seconds after.",
-                      toastMessage: "Category removed.",
-                      apply: () => {
-                        patch({
-                          groups: previousGroups.filter(
-                            (g) => g.id !== group.id,
-                          ),
-                        });
-                      },
-                      undo: () => {
-                        patch({ groups: previousGroups });
-                      },
-                    });
-                  }
-                }}
-              >
-                Remove category
-              </button>
-            </div>
-            <ul className="mt-2 space-y-1 pl-3">
-              {data.items
-                .filter((p) => p.group === group.id)
-                .map((project) => (
-                  <li key={project.id}>
-                    <button
-                      type="button"
-                      className={`edit-btn text-left text-sm ${
-                        selectedProjectId === project.id
-                          ? "text-accent"
-                          : "text-muted"
-                      }`}
-                      onClick={() => setSelectedProjectId(project.id)}
-                    >
-                      └ {project.title}
-                    </button>
-                  </li>
-                ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
-
-      <button
-        type="button"
-        className="edit-btn text-xs text-accent"
-        onClick={() => {
-          const id = `p-${Date.now()}`;
-          const other =
-            data.groups.find((g) => g.id === "other-projects") ||
-            data.groups.find((g) => /other/i.test(g.label));
-          let groups = data.groups;
-          let groupId = other?.id;
-          if (!groupId) {
-            groupId = "other-projects";
-            groups = [
-              ...groups,
-              { id: groupId, label: "Other projects", blurb: "" },
-            ];
-          }
-          patch({
-            groups,
-            items: [
-              ...data.items,
-              {
-                id,
-                number: String(data.items.length + 1).padStart(2, "0"),
-                title: "New project",
-                client: "",
-                typology: "",
-                location: "",
-                scope: "",
-                group: groupId,
-                image: "/images/project-01.jpg",
-              },
-            ],
-            projectIds: [...data.projectIds, id],
-          });
-          setSelectedProjectId(id);
-        }}
-      >
-        Add project (global)
-      </button>
-
-      {selected ? (
-        <div className="space-y-2 border border-accent/40 p-3">
-          <p className="text-xs uppercase tracking-wide text-accent">
-            Editing project
-          </p>
-          <input
-            className={inputClass}
-            value={selected.title}
-            onChange={(e) =>
-              patch({
-                items: data.items.map((p) =>
-                  p.id === selected.id ? { ...p, title: e.target.value } : p,
-                ),
-              })
-            }
-          />
-          <input
-            className={inputClass}
-            placeholder="Client"
-            value={selected.client}
-            onChange={(e) =>
-              patch({
-                items: data.items.map((p) =>
-                  p.id === selected.id ? { ...p, client: e.target.value } : p,
-                ),
-              })
-            }
-          />
-          <input
-            className={inputClass}
-            placeholder="Location"
-            value={selected.location}
-            onChange={(e) =>
-              patch({
-                items: data.items.map((p) =>
-                  p.id === selected.id ? { ...p, location: e.target.value } : p,
-                ),
-              })
-            }
-          />
-          <input
-            className={inputClass}
-            placeholder="Type"
-            value={selected.typology}
-            onChange={(e) =>
-              patch({
-                items: data.items.map((p) =>
-                  p.id === selected.id ? { ...p, typology: e.target.value } : p,
-                ),
-              })
-            }
-          />
-          <textarea
-            className={inputClass}
-            rows={2}
-            placeholder="Scope"
-            value={selected.scope}
-            onChange={(e) =>
-              patch({
-                items: data.items.map((p) =>
-                  p.id === selected.id ? { ...p, scope: e.target.value } : p,
-                ),
-              })
-            }
-          />
-          <ImageUploadField
-            label="Main photo"
-            value={selected.image}
-            onChange={(url) =>
-              patch({
-                items: data.items.map((p) =>
-                  p.id === selected.id ? { ...p, image: url } : p,
-                ),
-              })
-            }
-          />
-          <textarea
-            className={inputClass}
-            rows={2}
-            placeholder="Testimonial quote"
-            value={selected.testimonial?.quote || ""}
-            onChange={(e) =>
-              patch({
-                items: data.items.map((p) =>
-                  p.id === selected.id
-                    ? {
-                        ...p,
-                        testimonial: {
-                          quote: e.target.value,
-                          attribution: p.testimonial?.attribution || "",
-                        },
-                      }
-                    : p,
-                ),
-              })
-            }
-          />
-          <input
-            className={inputClass}
-            placeholder="Testimonial attribution"
-            value={selected.testimonial?.attribution || ""}
-            onChange={(e) =>
-              patch({
-                items: data.items.map((p) =>
-                  p.id === selected.id
-                    ? {
-                        ...p,
-                        testimonial: {
-                          quote: p.testimonial?.quote || "",
-                          attribution: e.target.value,
-                        },
-                      }
-                    : p,
-                ),
-              })
-            }
-          />
-          <button
-            type="button"
-            className="edit-btn edit-btn-danger text-xs text-red-300"
-            onClick={() => {
-              const previousItems = data.items;
-              const previousProjectIds = data.projectIds;
-              const removedId = selected.id;
-              void removeWithUndo({
-                title: "Remove this project?",
-                description:
-                  "This removes the project from the portfolio. You can undo for a few seconds after.",
-                toastMessage: "Project removed.",
-                apply: () => {
-                  patch({
-                    items: previousItems.filter((p) => p.id !== removedId),
-                    projectIds: previousProjectIds.filter(
-                      (id) => id !== removedId,
-                    ),
-                  });
-                  setSelectedProjectId(null);
-                },
-                undo: () => {
-                  patch({
-                    items: previousItems,
-                    projectIds: previousProjectIds,
-                  });
-                  setSelectedProjectId(removedId);
-                },
-              });
-            }}
-          >
-            Remove project
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

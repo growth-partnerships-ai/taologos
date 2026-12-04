@@ -29,7 +29,7 @@ export function EditSidePanel({
         onClick={onClose}
       />
       <aside
-        className="fixed inset-0 z-50 flex flex-col border-line bg-surface md:inset-y-0 md:right-0 md:left-auto md:w-[400px] md:border-l"
+        className="fixed inset-0 z-50 flex flex-col overflow-hidden border-line bg-surface md:inset-y-0 md:right-0 md:left-auto md:w-[400px] md:border-l"
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -46,7 +46,7 @@ export function EditSidePanel({
             Close
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-4 py-4">{children}</div>
+        <div data-panel-scroll className="flex-1 overflow-y-auto px-4 py-4">{children}</div>
         {footer ? (
           <div className="border-t border-line px-4 py-3">{footer}</div>
         ) : null}

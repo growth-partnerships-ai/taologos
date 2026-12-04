@@ -194,6 +194,30 @@ textarea:focus-visible {
   box-shadow: 0 0 16px rgba(248, 113, 113, 0.25);
 }
 
+.edit-shell button.drag-handle:not(:disabled) {
+  cursor: grab;
+  touch-action: none;
+}
+
+.edit-shell button.drag-handle:not(:disabled):active,
+body.is-dragging,
+body.is-dragging * {
+  cursor: grabbing !important;
+}
+
+body.is-dragging {
+  user-select: none;
+}
+
+.drag-lifted {
+  cursor: grabbing;
+  transform: scale(1.03) rotate(-0.6deg);
+  box-shadow:
+    0 18px 38px rgba(0, 0, 0, 0.55),
+    0 0 0 1px var(--accent),
+    0 0 22px rgba(240, 120, 24, 0.3);
+}
+
 .group-apartment {
   --group-tint: #1b2435;
   --group-accent: #f07818;
