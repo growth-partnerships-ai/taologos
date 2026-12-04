@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type {
   CertificateItem,
   ClientLogo,
@@ -13,7 +13,11 @@ import type {
 } from "@/lib/content/types";
 import { RemoveButton } from "@/components/edit/edit-actions";
 import { ImageUploadField } from "@/components/edit/image-upload-field";
-import { ProjectsEditor } from "@/components/edit/projects-editor";
+import {
+  ProjectsEditor,
+  type ProjectsFocusTarget,
+  type ProjectsSelection,
+} from "@/components/edit/projects-editor";
 
 function Field({
   label,
@@ -41,6 +45,8 @@ type Props = {
   onToggleEnabled: () => void;
   onDelete?: () => void;
   canDelete: boolean;
+  projectTarget?: ProjectsFocusTarget | null;
+  onProjectSelectionChange?: (selection: ProjectsSelection) => void;
 };
 
 export function SectionFields({
@@ -51,9 +57,18 @@ export function SectionFields({
   onToggleEnabled,
   onDelete,
   canDelete,
+  projectTarget,
+  onProjectSelectionChange,
 }: Props) {
   const [projectOpen, setProjectOpen] = useState(false);
   const drilledIn = section.type === "projects" && projectOpen;
+  const handleProjectSelection = useCallback(
+    (selection: ProjectsSelection) => {
+      setProjectOpen(Boolean(selection.projectId));
+      onProjectSelectionChange?.(selection);
+    },
+    [onProjectSelectionChange],
+  );
 
   function patchData(partial: Record<string, unknown>) {
     onChange({
@@ -487,7 +502,8 @@ export function SectionFields({
         <ProjectsEditor
           section={section}
           onChange={onChange}
-          onDrillChange={setProjectOpen}
+          target={projectTarget}
+          onSelectionChange={handleProjectSelection}
         />
       ) : null}
 

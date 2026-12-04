@@ -30,24 +30,40 @@ export function normalizeProjectOrder(
 }
 
 /**
- * Early content reused one company-profile slide across many projects, so cards
- * showed another project's name and location. Only the first project (in display
- * order) using a photo keeps it; the rest fall back to the "photo coming soon" card.
+ * The original content reused four company-profile slides (each printed with one
+ * project's name and location) across many projects. Matched by local path or by
+ * Sanity asset id (the SHA-1 of the file). Photos uploaded later are never touched,
+ * so the same photo may be used on several projects on purpose.
  */
-function dropBorrowedPhotos(items: ProjectItem[]): ProjectItem[] {
+const BROCHURE_SLIDES = [
+  { path: "/images/project-01.jpg", assetId: "7a051d2de69d19641071dbe4923c9a9e3b775ab3" },
+  { path: "/images/project-03.jpg", assetId: "a48aaf071a5d4a343a58dbb2bdf2d8d4163a484a" },
+  { path: "/images/project-08.jpg", assetId: "ac23c16c5ca37b9e1f4c9e10ee267ad5b0a12696" },
+  { path: "/images/project-10.jpg", assetId: "2ae3d6053dab204d41ef54fc513caf87c07df0c2" },
+];
+
+function brochureSlideKey(image: string): string | null {
+  const slide = BROCHURE_SLIDES.find(
+    (s) => image === s.path || image.includes(`/${s.assetId}-`),
+  );
+  return slide?.path ?? null;
+}
+
+/** Each brochure slide stays only on the first project (display order) that uses it. */
+function dropBorrowedBrochureSlides(items: ProjectItem[]): ProjectItem[] {
   const seen = new Set<string>();
   return items.map((p) => {
-    const image = p.image?.trim() || "";
-    if (!image) return { ...p, image: "" };
-    if (seen.has(image)) return { ...p, image: "" };
-    seen.add(image);
+    const key = p.image ? brochureSlideKey(p.image) : null;
+    if (!key) return p;
+    if (seen.has(key)) return { ...p, image: "" };
+    seen.add(key);
     return p;
   });
 }
 
 export function normalizeProjectsSection(data: ProjectsData): ProjectsData {
   const ordered = normalizeProjectOrder(data);
-  const items = dropBorrowedPhotos(ordered.items);
+  const items = dropBorrowedBrochureSlides(ordered.items);
   return { ...data, items, projectIds: ordered.projectIds };
 }
 

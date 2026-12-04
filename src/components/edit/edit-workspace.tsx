@@ -7,7 +7,7 @@ import { Gallery } from "@/components/sections/gallery";
 import { Hero } from "@/components/sections/hero";
 import { ImageText } from "@/components/sections/image-text";
 import { MissionVision } from "@/components/sections/mission-vision";
-import { Projects } from "@/components/sections/projects";
+import { Projects, type ProjectsEditorHooks } from "@/components/sections/projects";
 import { Recognition } from "@/components/sections/recognition";
 import { Services } from "@/components/sections/services";
 import { SimpleText } from "@/components/sections/simple-text";
@@ -27,6 +27,10 @@ import { EditDesktopWarning } from "@/components/edit/desktop-warning";
 import { EditSidePanel } from "@/components/edit/side-panel";
 import { SectionInserter } from "@/components/edit/section-inserter";
 import { SectionFields } from "@/components/edit/section-fields";
+import type {
+  ProjectsFocusTarget,
+  ProjectsSelection,
+} from "@/components/edit/projects-editor";
 import { TemplatePopover } from "@/components/edit/template-popover";
 import { UnsavedChangesDialog } from "@/components/edit/unsaved-dialog";
 import { UsersPanel } from "@/components/edit/users-panel";
@@ -39,6 +43,8 @@ type EditUser = {
   role: string;
   mustChangePassword: boolean;
 };
+
+let projectFocusNonce = 0;
 
 type Selection =
   | { kind: "section"; key: string }
@@ -79,6 +85,20 @@ function EditWorkspaceInner({
   const [unsavedOpen, setUnsavedOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [usersOpen, setUsersOpen] = useState(false);
+  const [projectTarget, setProjectTarget] = useState<ProjectsFocusTarget | null>(null);
+  const [projectSelection, setProjectSelection] = useState<ProjectsSelection>({
+    projectId: null,
+    groupId: null,
+  });
+
+  const focusProjects = useCallback(
+    (sectionKey: string, focus: { projectId: string | null; groupId: string | null }) => {
+      setSelection({ kind: "section", key: sectionKey });
+      projectFocusNonce += 1;
+      setProjectTarget({ ...focus, nonce: projectFocusNonce });
+    },
+    [],
+  );
 
   const dirty = useMemo(
     () => (content ? JSON.stringify(content) !== savedJson : false),
@@ -342,7 +362,10 @@ function EditWorkspaceInner({
                     ? "ring-2 ring-accent"
                     : "hover:ring-1 hover:ring-accent/50"
                 } ${section.enabled ? "" : "opacity-50"}`}
-                onClick={() => setSelection({ kind: "section", key: section.key })}
+                onClick={() => {
+                  setSelection({ kind: "section", key: section.key });
+                  setProjectTarget(null);
+                }}
               >
                 <div className="pointer-events-none absolute right-3 top-3 z-20 flex gap-2">
                   <span className="rounded-sm bg-background/90 px-2 py-1 text-[10px] uppercase tracking-wide text-accent">
@@ -372,8 +395,29 @@ function EditWorkspaceInner({
                     </button>
                   ) : null}
                 </div>
-                <div className="pointer-events-none">
-                  {renderPreview(section, content)}
+                <div
+                  className={section.type === "projects" ? "" : "pointer-events-none"}
+                >
+                  {renderPreview(
+                    section,
+                    content,
+                    section.type === "projects"
+                      ? {
+                          selectedProjectId:
+                            selection?.kind === "section" && selection.key === section.key
+                              ? projectSelection.projectId
+                              : null,
+                          activeGroupId:
+                            selection?.kind === "section" && selection.key === section.key
+                              ? projectSelection.groupId
+                              : null,
+                          onSelectProject: (id) =>
+                            focusProjects(section.key, { projectId: id, groupId: null }),
+                          onSelectGroup: (id) =>
+                            focusProjects(section.key, { projectId: null, groupId: id }),
+                        }
+                      : undefined,
+                  )}
                 </div>
               </div>
 
@@ -481,6 +525,8 @@ function EditWorkspaceInner({
               })
             }
             canDelete={selectedSection.type !== "hero"}
+            projectTarget={projectTarget}
+            onProjectSelectionChange={setProjectSelection}
             onDelete={
               selectedSection.type === "hero"
                 ? undefined
@@ -661,7 +707,11 @@ function HeaderFields({
   );
 }
 
-function renderPreview(section: PageSection, content: SiteContent) {
+function renderPreview(
+  section: PageSection,
+  content: SiteContent,
+  projectsEditor?: ProjectsEditorHooks,
+) {
   if (!section.enabled) {
     return (
       <div className="section-pad text-center text-sm text-muted">
@@ -699,7 +749,7 @@ function renderPreview(section: PageSection, content: SiteContent) {
     case "services":
       return <Services content={section.data} />;
     case "projects":
-      return <Projects content={section.data} />;
+      return <Projects content={section.data} editor={projectsEditor} />;
     case "recognition":
       return <Recognition content={section.data} />;
     case "team":

@@ -38,6 +38,18 @@ import type {
 
 type ProjectsSection = Extract<PageSection, { type: "projects" }>;
 
+/** A request (from clicking the page preview) to open a project or a category. */
+export type ProjectsFocusTarget = {
+  projectId: string | null;
+  groupId: string | null;
+  nonce: number;
+};
+
+export type ProjectsSelection = {
+  projectId: string | null;
+  groupId: string | null;
+};
+
 const inputClass =
   "w-full border border-line bg-background px-3 py-2 text-sm text-cream outline-none focus:border-accent";
 
@@ -261,9 +273,14 @@ function SortableCategory({
   return (
     <li
       ref={setNodeRef}
+      id={`edit-category-${group.id}`}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`border bg-surface ${
-        isDragging ? "border-dashed border-accent/60 opacity-40" : "border-line"
+      className={`scroll-mt-2 border bg-surface ${
+        isDragging
+          ? "border-dashed border-accent/60 opacity-40"
+          : editing
+            ? "border-accent/60"
+            : "border-line"
       }`}
     >
       <CategoryHeaderDrop groupId={group.id}>
@@ -341,27 +358,54 @@ function SortableCategory({
 export function ProjectsEditor({
   section,
   onChange,
-  onDrillChange,
+  target,
+  onSelectionChange,
 }: {
   section: ProjectsSection;
   onChange: (section: PageSection) => void;
-  onDrillChange?: (open: boolean) => void;
+  target?: ProjectsFocusTarget | null;
+  onSelectionChange?: (selection: ProjectsSelection) => void;
 }) {
   const data = section.data;
   const { removeWithUndo } = useEditActions();
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [lastOpenedId, setLastOpenedId] = useState<string | null>(null);
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
+    data.groups[0] ? { [data.groups[0].id]: true } : {},
+  );
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+  const [handledNonce, setHandledNonce] = useState<number | null>(null);
+
+  if (target && target.nonce !== handledNonce) {
+    setHandledNonce(target.nonce);
+    if (target.projectId) {
+      setSelectedProjectId(target.projectId);
+      setLastOpenedId(target.projectId);
+    } else if (target.groupId) {
+      setSelectedProjectId(null);
+      setLastOpenedId(null);
+      setExpanded({ [target.groupId]: true });
+      setEditingGroupId(target.groupId);
+    }
+  }
   const [activeId, setActiveId] = useState<string | null>(null);
   const dragSnapshot = useRef<ProjectsData | null>(null);
+  const movedRecently = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
 
   const selected = data.items.find((p) => p.id === selectedProjectId) || null;
 
+  const selectedId = selected?.id ?? null;
   useEffect(() => {
-    onDrillChange?.(Boolean(selected));
-  }, [selected, onDrillChange]);
+    onSelectionChange?.({ projectId: selectedId, groupId: editingGroupId });
+  }, [selectedId, editingGroupId, onSelectionChange]);
+
+  useEffect(() => {
+    if (!target?.groupId || target.projectId) return;
+    document
+      .getElementById(`edit-category-${target.groupId}`)
+      ?.scrollIntoView({ block: "start" });
+  }, [target]);
 
   useEffect(() => {
     if (selectedProjectId) {
@@ -398,6 +442,7 @@ export function ProjectsEditor({
   }
 
   function backToList() {
+    if (selected) setExpanded((c) => ({ ...c, [selected.group]: true }));
     setSelectedProjectId(null);
   }
 
@@ -419,13 +464,14 @@ export function ProjectsEditor({
         },
       ],
     });
-    setCollapsed((c) => ({ ...c, [groupId]: false }));
+    setExpanded((c) => ({ ...c, [groupId]: true }));
     openProject(id);
   }
 
   function addCategory() {
     const id = newId("cat");
     patch({ groups: [...data.groups, { id, label: "New category", blurb: "" }] });
+    setExpanded((c) => ({ ...c, [id]: true }));
     setEditingGroupId(id);
   }
 
@@ -549,33 +595,28 @@ export function ProjectsEditor({
     if (!activeProject) return;
     const overKey = String(over.id);
 
-    let targetGroup: string | undefined;
-    let insertAt: number | undefined;
-    if (overKey.startsWith(ZONE)) {
-      targetGroup = stripPrefix(overKey);
-      const firstInGroup = data.items.findIndex((p) => p.group === targetGroup);
-      insertAt = firstInGroup;
-    } else if (overKey.startsWith(PROJ)) {
-      const overProject = data.items.find((p) => p.id === stripPrefix(overKey));
-      if (!overProject) return;
-      targetGroup = overProject.group;
-      const translated = active.rect.current.translated;
-      const below =
-        translated && translated.top > over.rect.top + over.rect.height / 2;
-      insertAt = data.items.indexOf(overProject) + (below ? 1 : 0);
-    }
-    if (!targetGroup || targetGroup === activeProject.group) return;
+    // Category headers are handled on drop only: moving the row while hovering a
+    // header reflows the list under the pointer and can bounce it between categories.
+    if (!overKey.startsWith(PROJ) || movedRecently.current) return;
+    const overProject = data.items.find((p) => p.id === stripPrefix(overKey));
+    if (!overProject) return;
+    const targetGroup = overProject.group;
+    if (targetGroup === activeProject.group) return;
+    const translated = active.rect.current.translated;
+    const below = translated && translated.top > over.rect.top + over.rect.height / 2;
+    const insertAt = data.items.indexOf(overProject) + (below ? 1 : 0);
 
     const rest = data.items.filter((p) => p.id !== activeProject.id);
     const moved = { ...activeProject, group: targetGroup };
-    const index =
-      insertAt === undefined || insertAt < 0
-        ? rest.length
-        : Math.min(
-            insertAt > data.items.indexOf(activeProject) ? insertAt - 1 : insertAt,
-            rest.length,
-          );
+    const index = Math.min(
+      insertAt > data.items.indexOf(activeProject) ? insertAt - 1 : insertAt,
+      rest.length,
+    );
     rest.splice(index, 0, moved);
+    movedRecently.current = true;
+    requestAnimationFrame(() => {
+      movedRecently.current = false;
+    });
     patch({ items: rest });
   }
 
@@ -589,6 +630,20 @@ export function ProjectsEditor({
       const from = data.groups.findIndex((g) => g.id === stripPrefix(activeKey));
       const to = data.groups.findIndex((g) => g.id === stripPrefix(overKey));
       if (from >= 0 && to >= 0) patch({ groups: arrayMove(data.groups, from, to) });
+      return;
+    }
+
+    if (activeKey.startsWith(PROJ) && overKey.startsWith(ZONE)) {
+      const project = data.items.find((p) => p.id === stripPrefix(activeKey));
+      const groupId = stripPrefix(overKey);
+      if (!project || project.group === groupId) return;
+      const rest = data.items.filter((p) => p.id !== project.id);
+      const firstInGroup = rest.findIndex((p) => p.group === groupId);
+      rest.splice(firstInGroup < 0 ? rest.length : firstInGroup, 0, {
+        ...project,
+        group: groupId,
+      });
+      patch({ items: rest });
       return;
     }
 
@@ -681,16 +736,17 @@ export function ProjectsEditor({
                   key={group.id}
                   group={group}
                   projects={projects}
-                  collapsed={Boolean(collapsed[group.id])}
+                  collapsed={!expanded[group.id]}
                   forceCollapsed={Boolean(activeCategory)}
                   editing={editingGroupId === group.id}
                   highlightedProjectId={lastOpenedId}
                   onToggle={() =>
-                    setCollapsed((c) => ({ ...c, [group.id]: !c[group.id] }))
+                    setExpanded((c) => ({ ...c, [group.id]: !c[group.id] }))
                   }
-                  onEdit={() =>
-                    setEditingGroupId((current) => (current === group.id ? null : group.id))
-                  }
+                  onEdit={() => {
+                    setEditingGroupId((current) => (current === group.id ? null : group.id));
+                    setExpanded((c) => ({ ...c, [group.id]: true }));
+                  }}
                   onOpenProject={openProject}
                   onAddProject={() => addProject(group.id)}
                 >
