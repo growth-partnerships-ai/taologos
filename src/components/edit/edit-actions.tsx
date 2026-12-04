@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useContainedScroll } from "@/components/edit/use-contained-scroll";
 
 export type ConfirmOptions = {
   title: string;
@@ -211,6 +212,8 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useContainedScroll(overlayRef);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCancel();
@@ -221,6 +224,7 @@ export function ConfirmDialog({
 
   return (
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-[85] flex items-center justify-center bg-black/65 px-4"
       role="presentation"
       onClick={onCancel}

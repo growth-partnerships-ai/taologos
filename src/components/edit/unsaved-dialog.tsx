@@ -1,5 +1,8 @@
 "use client";
 
+import { useRef } from "react";
+import { useContainedScroll } from "@/components/edit/use-contained-scroll";
+
 type Props = {
   open: boolean;
   onSave: () => void;
@@ -13,10 +16,13 @@ export function UnsavedChangesDialog({
   onDiscard,
   onCancel,
 }: Props) {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useContainedScroll(overlayRef, open);
   if (!open) return null;
 
   return (
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-[80] flex items-center justify-center bg-black/65 px-4"
       role="presentation"
       onClick={onCancel}

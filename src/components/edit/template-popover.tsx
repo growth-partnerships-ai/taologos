@@ -32,7 +32,7 @@ export function TemplatePopover({
           Close
         </button>
       </div>
-      <ul className="grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">
+      <ul className="grid max-h-80 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2">
         {SECTION_TEMPLATES.map((template) => {
           const blocked =
             template.singleton && existingTypes.includes(template.type);
