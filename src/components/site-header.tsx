@@ -24,6 +24,7 @@ export function SiteHeader({
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const logoSrc = resolveBrandLogo(logo);
+  const showCta = Boolean(nav.ctaLabel?.trim());
 
   useEffect(() => {
     if (embedded) return;
@@ -80,12 +81,14 @@ export function SiteHeader({
               {link.label}
             </a>
           ))}
-          <a
-            {...linkProps(nav.ctaHref)}
-            className="rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background transition hover:bg-accent-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream"
-          >
-            {nav.ctaLabel}
-          </a>
+          {showCta ? (
+            <a
+              {...linkProps(nav.ctaHref)}
+              className="rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background transition hover:bg-accent-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream"
+            >
+              {nav.ctaLabel}
+            </a>
+          ) : null}
         </nav>
 
         <button
@@ -107,7 +110,7 @@ export function SiteHeader({
         >
           <ul className="space-y-3">
             {nav.links
-              .filter((link) => link.href !== nav.ctaHref)
+              .filter((link) => !showCta || link.href !== nav.ctaHref)
               .map((link) => (
               <li key={link.id}>
                 <a
@@ -119,15 +122,17 @@ export function SiteHeader({
                 </a>
               </li>
             ))}
-            <li>
-              <a
-                {...linkProps(nav.ctaHref)}
-                className="mt-1 inline-flex rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background"
-                onClick={() => setOpen(false)}
-              >
-                {nav.ctaLabel}
-              </a>
-            </li>
+            {showCta ? (
+              <li>
+                <a
+                  {...linkProps(nav.ctaHref)}
+                  className="mt-1 inline-flex rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background"
+                  onClick={() => setOpen(false)}
+                >
+                  {nav.ctaLabel}
+                </a>
+              </li>
+            ) : null}
           </ul>
         </nav>
       ) : null}

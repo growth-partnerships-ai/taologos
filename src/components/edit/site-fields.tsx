@@ -1,6 +1,6 @@
 "use client";
 
-import { Field, TextInput } from "@/components/edit/fields";
+import { Field, TextArea, TextInput } from "@/components/edit/fields";
 import { LinkPicker } from "@/components/edit/link-picker";
 import { SortableList } from "@/components/edit/sortable-list";
 import { resolveAnchors } from "@/lib/content/anchors";
@@ -93,6 +93,22 @@ export function HeaderFields({
         )}
       />
       <Field
+        label="Header button: text"
+        hint="The orange button at the top right. Leave empty to hide it."
+      >
+        <TextInput
+          value={content.nav.ctaLabel}
+          onChange={(ctaLabel) => setNav({ ctaLabel })}
+          placeholder="e.g. Contact us"
+        />
+      </Field>
+      <LinkPicker
+        label="Header button: goes to"
+        value={content.nav.ctaHref}
+        onChange={(ctaHref) => setNav({ ctaHref })}
+        sections={content.sections}
+      />
+      <Field
         label="Menu button text (mobile)"
         hint="On phones the links fold into a menu button."
       >
@@ -139,6 +155,113 @@ export function FooterFields({
             onChange({ ...content, brand: { ...content.brand, tagline } })
           }
           placeholder="e.g. Your Vision, Our Construction"
+        />
+      </Field>
+    </div>
+  );
+}
+
+/** Google shows about this many characters before cutting the text off with "…". */
+const GOOGLE_TITLE_LIMIT = 60;
+const GOOGLE_DESCRIPTION_LIMIT = 160;
+
+function LengthGuide({ length, limit }: { length: number; limit: number }) {
+  const over = length > limit;
+  return (
+    <span className={over ? "text-amber-300" : ""}>
+      {length} of about {limit} characters
+      {over ? ". Google will cut off the end." : "."}
+    </span>
+  );
+}
+
+function truncate(text: string, limit: number) {
+  const trimmed = text.trim();
+  return trimmed.length > limit
+    ? `${trimmed.slice(0, limit - 1).trimEnd()}…`
+    : trimmed;
+}
+
+export function SettingsFields({
+  content,
+  onChange,
+}: {
+  content: SiteContent;
+  onChange: (content: SiteContent) => void;
+}) {
+  const setSeo = (partial: Partial<SiteContent["seo"]>) =>
+    onChange({ ...content, seo: { ...content.seo, ...partial } });
+  const host = typeof window === "undefined" ? "" : window.location.host;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-xs leading-snug text-muted">
+        How the website appears in Google results, and when its link is shared
+        on Telegram, WhatsApp and similar apps.
+      </p>
+      <Field
+        label="Title in Google"
+        hint={
+          <LengthGuide
+            length={content.seo.title.trim().length}
+            limit={GOOGLE_TITLE_LIMIT}
+          />
+        }
+      >
+        <TextInput
+          value={content.seo.title}
+          onChange={(title) => setSeo({ title })}
+          placeholder="e.g. Taologos Construction | General Contractor in Addis Ababa"
+        />
+      </Field>
+      <Field
+        label="Description in Google"
+        hint={
+          <LengthGuide
+            length={content.seo.description.trim().length}
+            limit={GOOGLE_DESCRIPTION_LIMIT}
+          />
+        }
+      >
+        <TextArea
+          value={content.seo.description}
+          onChange={(description) => setSeo({ description })}
+          rows={4}
+          placeholder="One or two sentences about what the company does and where."
+        />
+      </Field>
+      <div>
+        <p className="text-sm text-muted">Preview</p>
+        <div
+          data-google-preview
+          className="mt-1.5 rounded-md bg-white p-4 font-sans"
+          aria-label="Preview of the Google result"
+        >
+          <p className="truncate text-xs text-[#4d5156]">{host}</p>
+          <p className="mt-1 text-lg leading-snug text-[#1a0dab]">
+            {truncate(content.seo.title, GOOGLE_TITLE_LIMIT) ||
+              "Title in Google"}
+          </p>
+          <p className="mt-1 text-sm leading-snug text-[#4d5156]">
+            {truncate(content.seo.description, GOOGLE_DESCRIPTION_LIMIT) ||
+              "Description in Google"}
+          </p>
+        </div>
+        <p className="mt-1 text-xs leading-snug text-muted/80">
+          Google updates its results on its own schedule, usually within a few
+          days of saving.
+        </p>
+      </div>
+      <Field
+        label="Legal name"
+        hint="Shown at the bottom of the footer as “© year Legal name. All rights reserved.” Leave empty to hide that line."
+      >
+        <TextInput
+          value={content.brand.legalName}
+          onChange={(legalName) =>
+            onChange({ ...content, brand: { ...content.brand, legalName } })
+          }
+          placeholder="e.g. Taologos Construction PLC"
         />
       </Field>
     </div>

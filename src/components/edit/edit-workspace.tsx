@@ -62,7 +62,7 @@ import {
   type DragHandleProps,
 } from "@/components/edit/section-frame";
 import { SectionFields } from "@/components/edit/section-fields";
-import { FooterFields, HeaderFields } from "@/components/edit/site-fields";
+import { FooterFields, HeaderFields, SettingsFields } from "@/components/edit/site-fields";
 import type {
   ProjectsFocusTarget,
   ProjectsSelection,
@@ -140,6 +140,7 @@ type Selection =
   | { kind: "section"; key: string }
   | { kind: "header" }
   | { kind: "footer" }
+  | { kind: "settings" }
   | null;
 
 export function EditWorkspace({
@@ -617,13 +618,16 @@ function EditWorkspaceInner({
   const panelOpen =
     selection?.kind === "section" ||
     selection?.kind === "header" ||
-    selection?.kind === "footer";
+    selection?.kind === "footer" ||
+    selection?.kind === "settings";
 
   const panelTitle =
     selection?.kind === "header"
       ? "Header"
       : selection?.kind === "footer"
         ? "Footer"
+        : selection?.kind === "settings"
+          ? "Site settings"
         : selectedSection
           ? SECTION_TEMPLATES.find((t) => t.type === selectedSection.type)
               ?.name || selectedSection.type
@@ -659,6 +663,18 @@ function EditWorkspaceInner({
               )}
               {status.label}
             </span>
+            <button
+              type="button"
+              aria-pressed={selection?.kind === "settings"}
+              className={`edit-btn rounded-sm border px-3 py-2 text-xs font-semibold text-cream ${
+                selection?.kind === "settings" ? "border-accent" : "border-line"
+              }`}
+              onClick={() =>
+                setSelection(selection?.kind === "settings" ? null : { kind: "settings" })
+              }
+            >
+              Site settings
+            </button>
             {user.role === "superadmin" ? (
               <button
                 type="button"
@@ -902,6 +918,7 @@ function EditWorkspaceInner({
           <SiteFooter
             note={content.footer.note}
             tagline={content.brand.tagline}
+            legalName={content.brand.legalName}
           />
         </div>
       </div>
@@ -929,6 +946,9 @@ function EditWorkspaceInner({
         ) : null}
         {selection?.kind === "footer" ? (
           <FooterFields content={content} onChange={setContent} />
+        ) : null}
+        {selection?.kind === "settings" ? (
+          <SettingsFields content={content} onChange={setContent} />
         ) : null}
         {selectedSection ? (
           <SectionFields

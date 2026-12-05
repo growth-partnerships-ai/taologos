@@ -45,26 +45,30 @@ export function Recognition({ content }: { content: RecognitionData }) {
                 <h3 className="mt-3 font-[family-name:var(--font-display)] text-3xl text-cream">
                   {cert.title}
                 </h3>
-                <p className="mt-2 text-sm text-muted">
-                  {content.presentedToLabel}{" "}
-                  <span className="text-cream">{cert.recipient}</span>
-                </p>
+                {cert.recipient?.trim() ? (
+                  <p className="mt-2 text-sm text-muted">
+                    {content.presentedToLabel}{" "}
+                    <span className="text-cream">{cert.recipient}</span>
+                  </p>
+                ) : null}
                 {cert.projectLabel ? (
                   <p className="mt-4 border-l-2 border-accent pl-4 text-sm text-cream/90">
                     {cert.projectLabel}
                   </p>
                 ) : null}
                 <TextBlock text={cert.summary} className="mt-5 text-muted leading-relaxed" />
+                {cert.highlights.length ? (
                 <ul className="mt-6 space-y-2">
-                  {cert.highlights.map((item) => (
+                  {cert.highlights.map((item, index) => (
                     <li
-                      key={item}
+                      key={index}
                       className="flex gap-3 text-sm text-muted before:mt-2 before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-accent before:content-['']"
                     >
                       {item}
                     </li>
                   ))}
                 </ul>
+                ) : null}
               </div>
             </article>
           ))}

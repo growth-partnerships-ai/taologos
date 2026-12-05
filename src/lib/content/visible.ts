@@ -59,7 +59,7 @@ export function visibleSection(section: PageSection): PageSection {
         data: {
           ...section.data,
           items: section.data.items
-            .filter((c) => filled(c.title, c.issuer, c.summary, c.image))
+            .filter((c) => filled(c.title, c.issuer, c.recipient, c.projectLabel, c.summary, c.image))
             .map((c) => ({
               ...c,
               highlights: c.highlights.filter((h) => filled(h)),

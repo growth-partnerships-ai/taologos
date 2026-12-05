@@ -27,6 +27,7 @@ import {
 } from "@/components/edit/image-upload-field";
 import { LinkPicker } from "@/components/edit/link-picker";
 import { SortableList } from "@/components/edit/sortable-list";
+import { CONTACT_KINDS } from "@/lib/content/contacts";
 import {
   ProjectsEditor,
   type ProjectsFocusTarget,
@@ -94,6 +95,13 @@ function Heading({
     </>
   );
 }
+
+const CONTACT_KIND_HINT: Record<ContactEntry["kind"], string> = {
+  phone: "On a phone, tapping it starts a call.",
+  email: "Clicking it opens a new email to this address.",
+  address: "Shown as plain text.",
+  other: "Shown as plain text, e.g. opening hours.",
+};
 
 const removeCopy = (noun: string, from: string) => ({
   title: `Remove this ${noun}?`,
@@ -407,43 +415,73 @@ export function SectionFields({
             itemNoun="contact detail"
             createItem={() => ({
               id: newId("contact"),
-              label: "",
+              label: "Phone",
               value: "",
-              kind: "other",
+              kind: "phone",
             })}
             summary={(entry) => ({ title: entry.value, subtitle: entry.label })}
             removeCopy={removeCopy("contact detail", "the Contact section")}
-            renderFields={(entry, patch) => (
-              <>
-                <Field
-                  label="Label"
-                  hint="The small heading above it, e.g. Phone, Email or Office."
-                >
-                  <TextInput
-                    value={entry.label}
-                    onChange={(label) => patch({ label })}
-                    placeholder="e.g. Phone"
-                  />
-                </Field>
-                <Field label="Shown as">
-                  <TextInput
-                    value={entry.value}
-                    onChange={(value) => patch({ value })}
-                    placeholder="e.g. +251 91 012 7252"
-                  />
-                </Field>
-                <Field
-                  label="Link (optional)"
-                  hint="tel:+251… makes it a phone link, mailto:… an email link."
-                >
-                  <TextInput
-                    value={entry.href}
-                    onChange={(href) => patch({ href })}
-                    placeholder="e.g. tel:+251910127252"
-                  />
-                </Field>
-              </>
-            )}
+            renderFields={(entry, patch) => {
+              const kindInfo =
+                CONTACT_KINDS.find((k) => k.kind === entry.kind) ??
+                CONTACT_KINDS[3];
+              return (
+                <>
+                  <Field label="Type" hint={CONTACT_KIND_HINT[entry.kind]}>
+                    <select
+                      className={inputClass}
+                      value={entry.kind}
+                      onChange={(e) => {
+                        const kind = e.target.value as ContactEntry["kind"];
+                        const next = CONTACT_KINDS.find(
+                          (k) => k.kind === kind,
+                        )!;
+                        const labelIsDefault =
+                          !entry.label.trim() ||
+                          entry.label.trim() === kindInfo.label;
+                        patch({
+                          kind,
+                          href: undefined,
+                          ...(labelIsDefault ? { label: next.label } : {}),
+                        });
+                      }}
+                    >
+                      {CONTACT_KINDS.map((k) => (
+                        <option key={k.kind} value={k.kind}>
+                          {k.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field
+                    label="Label"
+                    hint="The small heading above it, shown exactly as you type it."
+                  >
+                    <TextInput
+                      value={entry.label}
+                      onChange={(label) => patch({ label })}
+                      placeholder={`e.g. ${kindInfo.label}`}
+                    />
+                  </Field>
+                  <Field
+                    label={kindInfo.kind === "other" ? "Text" : kindInfo.label}
+                  >
+                    <TextInput
+                      value={entry.value}
+                      onChange={(value) => patch({ value })}
+                      placeholder={kindInfo.placeholder}
+                      type={
+                        entry.kind === "email"
+                          ? "email"
+                          : entry.kind === "phone"
+                            ? "tel"
+                            : "text"
+                      }
+                    />
+                  </Field>
+                </>
+              );
+            }}
           />
           <Field label="Form field: Name">
             <TextInput
@@ -821,13 +859,42 @@ export function SectionFields({
                     placeholder="e.g. United Nations Office for Project Services"
                   />
                 </Field>
-                <Field label="Presented to">
+                <Field
+                  label="Presented to"
+                  hint="Leave empty to hide the “Presented to” line."
+                >
                   <TextInput
                     value={item.recipient}
                     onChange={(recipient) => patch({ recipient })}
                     placeholder="e.g. Taologos Construction"
                   />
                 </Field>
+                <Field
+                  label="Project"
+                  hint="Shown with an orange line beside it."
+                >
+                  <TextInput
+                    value={item.projectLabel}
+                    onChange={(projectLabel) => patch({ projectLabel })}
+                    placeholder="e.g. UN Office Building Assessment — Addis Ababa"
+                  />
+                </Field>
+                <Field label="Text" hint={LINE_BREAK_HINT}>
+                  <TextArea
+                    value={item.summary}
+                    onChange={(summary) => patch({ summary })}
+                    rows={4}
+                    placeholder="What the certificate was awarded for"
+                  />
+                </Field>
+                <StringList
+                  label="Bullet points"
+                  items={item.highlights}
+                  onChange={(highlights) => patch({ highlights })}
+                  itemNoun="bullet point"
+                  placeholder="e.g. Selective demolition for structural testing"
+                  from="this certificate"
+                />
                 <ImageUploadField
                   label="Certificate scan"
                   value={item.image}
@@ -872,6 +939,13 @@ export function SectionFields({
                     value={member.role}
                     onChange={(role) => patch({ role })}
                     placeholder="e.g. Site Engineer"
+                  />
+                </Field>
+                <Field label="Short bio (optional)" hint={LINE_BREAK_HINT}>
+                  <TextArea
+                    value={member.bio}
+                    onChange={(bio) => patch({ bio })}
+                    placeholder="One or two sentences about their experience"
                   />
                 </Field>
                 <ImageUploadField

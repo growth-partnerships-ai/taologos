@@ -123,7 +123,11 @@ export default async function HomePage() {
             </div>
           ))}
       </main>
-      <SiteFooter note={content.footer.note} tagline={content.brand.tagline} />
+      <SiteFooter
+        note={content.footer.note}
+        tagline={content.brand.tagline}
+        legalName={content.brand.legalName}
+      />
     </>
   );
 }
