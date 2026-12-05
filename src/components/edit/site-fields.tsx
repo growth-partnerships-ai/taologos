@@ -94,7 +94,7 @@ export function HeaderFields({
       />
       <Field
         label="Header button: text"
-        hint="The orange button at the top right. Leave empty to hide it."
+        hint="The orange button at the top right. Leave empty to hide it. A menu link that goes to the same place is hidden, so it doesn't show twice."
       >
         <TextInput
           value={content.nav.ctaLabel}

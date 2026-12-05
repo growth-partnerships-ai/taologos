@@ -3,6 +3,7 @@ import { Barlow_Condensed, Manrope, Noto_Sans_Ethiopic } from "next/font/google"
 import { findHeroImage } from "@/lib/content/section-defaults";
 import { getPageContent } from "@/lib/content/get-page-content";
 import { ThemeSync } from "@/components/theme-toggle";
+import { siteUrl } from "@/lib/site-url";
 import { THEME_COLORS, themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
@@ -34,9 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: content.seo.title,
     description: content.seo.description,
-    metadataBase: new URL(
-      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-    ),
+    metadataBase: new URL(siteUrl()),
+    alternates: { canonical: "/" },
     icons: {
       icon: [
         { url: "/favicon.ico?v=2", type: "image/x-icon" },
@@ -49,6 +49,8 @@ export async function generateMetadata(): Promise<Metadata> {
       title: content.seo.title,
       description: content.seo.description,
       type: "website",
+      url: "/",
+      siteName: content.brand.legalName || content.brand.name,
       locale: "en_US",
       images: [
         {
