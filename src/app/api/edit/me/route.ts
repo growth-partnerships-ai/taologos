@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
   }
 
   const fresh = await getCmsUserById(session.id);
-  if (!fresh || fresh.active === false) {
+  if (!fresh || fresh.active === false || fresh.removed) {
     return NextResponse.json({ user: null });
   }
 

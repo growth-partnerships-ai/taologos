@@ -71,6 +71,7 @@ import type {
 } from "@/components/edit/projects-editor";
 import { UnsavedChangesDialog } from "@/components/edit/unsaved-dialog";
 import { UsersPanel } from "@/components/edit/users-panel";
+import { roleLabel } from "@/lib/edit-auth-public";
 import { newSectionAnchor } from "@/lib/content/anchors";
 import { normalizeSiteProjectOrder } from "@/lib/content/projects";
 import { visibleNavLinks, visibleSection } from "@/lib/content/visible";
@@ -646,7 +647,7 @@ function EditWorkspaceInner({
           <div>
             <p className="eyebrow">Editing website</p>
             <p className="mt-1 text-xs text-muted">
-              {user.email} · {user.role}
+              {user.email} · {roleLabel(user.role)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1032,7 +1033,7 @@ function EditWorkspaceInner({
       />
 
       {usersOpen && user.role === "superadmin" ? (
-        <UsersPanel onClose={() => setUsersOpen(false)} />
+        <UsersPanel currentEmail={user.email} onClose={() => setUsersOpen(false)} />
       ) : null}
     </div>
   );

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/lib/edit-auth";
-import { getEditWriteClient } from "@/lib/edit-users";
+import { getActiveCmsUserById, getEditWriteClient } from "@/lib/edit-users";
 
 export const runtime = "nodejs";
 
@@ -17,6 +17,9 @@ export async function POST(request: NextRequest) {
   if (!client) {
     console.error("Upload failed: missing SANITY_API_WRITE_TOKEN.");
     return NextResponse.json({ error: "Upload failed." }, { status: 500 });
+  }
+  if (!(await getActiveCmsUserById(session.id))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   let file: FormDataEntryValue | null;

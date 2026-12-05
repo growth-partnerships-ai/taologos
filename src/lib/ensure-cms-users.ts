@@ -29,7 +29,8 @@ const DEFAULT_USERS = [
 
 /**
  * Creates the default /edit accounts if they do not exist.
- * Does not overwrite an existing password hash (so changed passwords stay).
+ * Does not overwrite an existing password hash (so changed passwords stay),
+ * and never brings back an account the owner removed.
  */
 export async function ensureDefaultCmsUsers() {
   const client = getEditWriteClient();
@@ -43,11 +44,11 @@ export async function ensureDefaultCmsUsers() {
   for (const account of DEFAULT_USERS) {
     const id = cmsUserDocId(account.email);
     const existing = await client.fetch<CmsUserDoc | null>(
-      `*[_id == $id][0]{ _id, email, passwordHash }`,
+      `*[_id == $id][0]{ _id, email, passwordHash, removed }`,
       { id },
     );
 
-    if (existing?.passwordHash) {
+    if (existing?.passwordHash || existing?.removed) {
       results.push({ email: account.email, created: false, id });
       continue;
     }

@@ -1,6 +1,13 @@
 import bcrypt from "bcryptjs";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import {
+  DEFAULT_PASSWORD,
+  MIN_PASSWORD_LENGTH,
+  newPasswordProblem,
+} from "@/lib/edit-auth-public";
+
+export { DEFAULT_PASSWORD, MIN_PASSWORD_LENGTH };
 
 export type CmsRole = "superadmin" | "admin";
 
@@ -12,8 +19,6 @@ export type CmsSessionUser = {
 };
 
 export const EDIT_SESSION_COOKIE = "taologos_edit_session";
-export const DEFAULT_PASSWORD = "admin1234";
-export const MIN_PASSWORD_LENGTH = 8;
 
 const SESSION_VERSION = 1;
 
@@ -24,16 +29,7 @@ function sessionSecret() {
 }
 
 export function validateNewPassword(password: string): string | null {
-  if (!password || !password.trim()) {
-    return "Password cannot be empty.";
-  }
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-  }
-  if (password === DEFAULT_PASSWORD) {
-    return "Choose a new password (not the default).";
-  }
-  return null;
+  return newPasswordProblem(password || "");
 }
 
 export async function hashPassword(password: string) {

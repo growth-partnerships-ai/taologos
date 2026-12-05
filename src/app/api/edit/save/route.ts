@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/lib/edit-auth";
-import { getEditWriteClient } from "@/lib/edit-users";
+import { getActiveCmsUserById, getEditWriteClient } from "@/lib/edit-users";
 import type { SiteContent } from "@/lib/content/types";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { readEditVersion } from "@/lib/edit-version";
@@ -23,6 +23,9 @@ export async function POST(request: NextRequest) {
       { error: "Missing SANITY_API_WRITE_TOKEN." },
       { status: 500 },
     );
+  }
+  if (!(await getActiveCmsUserById(session.id))) {
+    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   }
 
   let body: { content?: SiteContent; baseUpdatedAt?: string | null; force?: boolean };
