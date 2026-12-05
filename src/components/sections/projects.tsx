@@ -73,7 +73,7 @@ export function Projects({
   if (!content.items.length) return null;
 
   return (
-    <section id="projects" className="section-pad border-t border-line">
+    <section className="section-pad border-t border-line">
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
           <h2 className="font-[family-name:var(--font-display)] text-4xl tracking-tight text-cream md:text-5xl">

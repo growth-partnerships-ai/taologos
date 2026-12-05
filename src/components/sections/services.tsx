@@ -1,16 +1,19 @@
+import { TextBlock } from "@/components/text-block";
 import type { ServicesData } from "@/lib/content/types";
 
 export function Services({ content }: { content: ServicesData }) {
   return (
-    <section id="services" className="relative isolate overflow-hidden">
+    <section className="relative isolate overflow-hidden">
       <div className="absolute inset-0 -z-10">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={content.image}
-          alt=""
-          /* Poster asset has burned-in copy on the left — bias to the photo side and dim hard. */
-          className="h-full w-full scale-105 object-cover object-[78%_center] opacity-35"
-        />
+        {content.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={content.image}
+            alt=""
+            /* Poster asset has burned-in copy on the left — bias to the photo side and dim hard. */
+            className="h-full w-full scale-105 object-cover object-[78%_center] opacity-35"
+          />
+        ) : null}
         <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/75" />
         <div className="absolute inset-0 bg-background/55" />
       </div>
@@ -28,7 +31,10 @@ export function Services({ content }: { content: ServicesData }) {
               <h3 className="font-[family-name:var(--font-display)] text-3xl text-accent">
                 {service.title}
               </h3>
-              <p className="mt-5 max-w-md text-muted">{service.description}</p>
+              <TextBlock
+                text={service.description}
+                className="mt-5 max-w-md text-muted"
+              />
             </article>
           ))}
         </div>

@@ -30,7 +30,8 @@ export function ClientsMarquee({ content }: { content: ClientsMarqueeData }) {
               <img
                 key={`${logo.id}-${index}`}
                 src={logo.image}
-                alt=""
+                alt={index < logos.length ? logo.name?.trim() || "" : ""}
+                aria-hidden={index >= logos.length || undefined}
                 className="h-12 w-auto object-contain opacity-80"
               />
             ))}

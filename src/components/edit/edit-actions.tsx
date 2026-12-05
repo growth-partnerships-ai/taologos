@@ -376,6 +376,7 @@ export function RemoveButton({
   afterUndo,
   children = "Remove",
   className = "edit-btn edit-btn-danger text-xs text-red-300",
+  ariaLabel,
 }: {
   title: string;
   description: string;
@@ -385,12 +386,14 @@ export function RemoveButton({
   afterUndo?: () => void;
   children?: ReactNode;
   className?: string;
+  ariaLabel?: string;
 }) {
   const { removeWithUndo } = useEditActions();
   return (
     <button
       type="button"
       className={className}
+      aria-label={ariaLabel}
       onClick={() => {
         void removeWithUndo({
           title,

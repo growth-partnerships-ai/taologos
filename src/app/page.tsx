@@ -15,18 +15,19 @@ import { Testimonials } from "@/components/sections/testimonials";
 import { Values } from "@/components/sections/values";
 import { WhoWeAre } from "@/components/sections/who-we-are";
 import { SiteHeader } from "@/components/site-header";
+import { resolveAnchors } from "@/lib/content/anchors";
 import { getPageContent } from "@/lib/content/get-page-content";
+import {
+  visibleContacts,
+  visibleNavLinks,
+  visibleSection,
+} from "@/lib/content/visible";
 import type { PageSection, SiteContent } from "@/lib/content/types";
 
 /** CMS-driven — always render from current Sanity /edit snapshot */
 export const dynamic = "force-dynamic";
 
-function renderSection(
-  section: PageSection,
-  content: SiteContent,
-) {
-  if (!section.enabled) return null;
-
+function renderSection(section: PageSection, content: SiteContent) {
   switch (section.type) {
     case "hero":
       return (
@@ -69,7 +70,7 @@ function renderSection(
         <Contact
           key={section.key}
           content={section.data}
-          contacts={content.contacts}
+          contacts={visibleContacts(content.contacts)}
         />
       );
     case "gallery":
@@ -91,21 +92,36 @@ function renderSection(
 
 export default async function HomePage() {
   const content = await getPageContent();
+  const anchors = resolveAnchors(content.sections);
+  const firstBodySection = content.sections.find(
+    (section) => section.enabled && section.type !== "hero",
+  );
+  const skipTarget = anchors.get(firstBodySection?.key ?? "") ?? "top";
 
   return (
     <>
-      <a href="#who-we-are" className="sr-only">
+      <a href={`#${skipTarget}`} className="sr-only">
         {content.a11y.skipToContent}
       </a>
       <SiteHeader
         brandName={content.brand.name}
         brandSubtitle={content.brand.subtitle}
         logo={content.brand.logo}
-        nav={content.nav}
+        nav={{ ...content.nav, links: visibleNavLinks(content.nav.links) }}
         a11y={content.a11y}
       />
       <main>
-        {content.sections.map((section) => renderSection(section, content))}
+        {content.sections
+          .filter((section) => section.enabled)
+          .map((section) => (
+            <div
+              key={section.key}
+              id={anchors.get(section.key)}
+              data-section-anchor
+            >
+              {renderSection(visibleSection(section), content)}
+            </div>
+          ))}
       </main>
       <SiteFooter note={content.footer.note} tagline={content.brand.tagline} />
     </>

@@ -49,7 +49,6 @@ import { SiteHeader } from "@/components/site-header";
 import {
   EditActionsProvider,
   useEditActions,
-  RemoveButton,
 } from "@/components/edit/edit-actions";
 import { ConflictDialog } from "@/components/edit/conflict-dialog";
 import { EditDesktopWarning } from "@/components/edit/desktop-warning";
@@ -63,13 +62,16 @@ import {
   type DragHandleProps,
 } from "@/components/edit/section-frame";
 import { SectionFields } from "@/components/edit/section-fields";
+import { FooterFields, HeaderFields } from "@/components/edit/site-fields";
 import type {
   ProjectsFocusTarget,
   ProjectsSelection,
 } from "@/components/edit/projects-editor";
 import { UnsavedChangesDialog } from "@/components/edit/unsaved-dialog";
 import { UsersPanel } from "@/components/edit/users-panel";
+import { newSectionAnchor } from "@/lib/content/anchors";
 import { normalizeSiteProjectOrder } from "@/lib/content/projects";
+import { visibleNavLinks, visibleSection } from "@/lib/content/visible";
 import { createSectionDefaults } from "@/lib/content/section-defaults";
 import { SECTION_TEMPLATES, sectionName, type SectionType } from "@/lib/content/sections";
 import type { PageSection, SiteContent } from "@/lib/content/types";
@@ -457,7 +459,7 @@ function EditWorkspaceInner({
       notify(`The page already has a ${template.name} section.`, "error");
       return;
     }
-    const created = createSectionDefaults(type);
+    const created = { ...createSectionDefaults(type), anchor: newSectionAnchor(type, content.sections) };
     const sections = [...content.sections];
     sections.splice(index, 0, created);
     setContent({ ...content, sections });
@@ -751,7 +753,7 @@ function EditWorkspaceInner({
             brandName={content.brand.name}
             brandSubtitle={content.brand.subtitle}
             logo={content.brand.logo}
-            nav={content.nav}
+            nav={{ ...content.nav, links: visibleNavLinks(content.nav.links) }}
             a11y={content.a11y}
             embedded
           />
@@ -926,34 +928,7 @@ function EditWorkspaceInner({
           />
         ) : null}
         {selection?.kind === "footer" ? (
-          <div className="space-y-3">
-            <label className="block text-sm">
-              <span className="text-muted">Footer note</span>
-              <input
-                className="mt-2 w-full border border-line bg-background px-3 py-2 text-sm"
-                value={content.footer.note}
-                onChange={(e) =>
-                  setContent({
-                    ...content,
-                    footer: { note: e.target.value },
-                  })
-                }
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="text-muted">Tagline (also used in footer)</span>
-              <input
-                className="mt-2 w-full border border-line bg-background px-3 py-2 text-sm"
-                value={content.brand.tagline}
-                onChange={(e) =>
-                  setContent({
-                    ...content,
-                    brand: { ...content.brand, tagline: e.target.value },
-                  })
-                }
-              />
-            </label>
-          </div>
+          <FooterFields content={content} onChange={setContent} />
         ) : null}
         {selectedSection ? (
           <SectionFields
@@ -1026,145 +1001,12 @@ function EditWorkspaceInner({
   );
 }
 
-function HeaderFields({
-  content,
-  onChange,
-}: {
-  content: SiteContent;
-  onChange: (content: SiteContent) => void;
-}) {
-  return (
-    <div className="space-y-3">
-      <label className="block text-sm">
-        <span className="text-muted">Brand name</span>
-        <input
-          className="mt-2 w-full border border-line bg-background px-3 py-2 text-sm"
-          value={content.brand.name}
-          onChange={(e) =>
-            onChange({
-              ...content,
-              brand: { ...content.brand, name: e.target.value },
-            })
-          }
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="text-muted">Subtitle</span>
-        <input
-          className="mt-2 w-full border border-line bg-background px-3 py-2 text-sm"
-          value={content.brand.subtitle}
-          onChange={(e) =>
-            onChange({
-              ...content,
-              brand: { ...content.brand, subtitle: e.target.value },
-            })
-          }
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="text-muted">Menu open label</span>
-        <input
-          className="mt-2 w-full border border-line bg-background px-3 py-2 text-sm"
-          value={content.nav.menuOpenLabel}
-          onChange={(e) =>
-            onChange({
-              ...content,
-              nav: { ...content.nav, menuOpenLabel: e.target.value },
-            })
-          }
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="text-muted">Menu close label</span>
-        <input
-          className="mt-2 w-full border border-line bg-background px-3 py-2 text-sm"
-          value={content.nav.menuCloseLabel}
-          onChange={(e) =>
-            onChange({
-              ...content,
-              nav: { ...content.nav, menuCloseLabel: e.target.value },
-            })
-          }
-        />
-      </label>
-      <div>
-        <div className="mb-2 flex justify-between">
-          <p className="text-sm text-muted">Nav links</p>
-          <button
-            type="button"
-            className="edit-btn text-xs text-accent"
-            onClick={() =>
-              onChange({
-                ...content,
-                nav: {
-                  ...content.nav,
-                  links: [
-                    ...content.nav.links,
-                    {
-                      id: `nav-${Date.now()}`,
-                      label: "Link",
-                      href: "#",
-                    },
-                  ],
-                },
-              })
-            }
-          >
-            Add
-          </button>
-        </div>
-        <ul className="space-y-2">
-          {content.nav.links.map((link, index) => {
-            return (
-              <li key={link.id} className="space-y-2 border border-line p-2">
-                <input
-                  className="w-full border border-line bg-background px-2 py-1 text-sm"
-                  value={link.label}
-                  onChange={(e) => {
-                    const links = content.nav.links.map((row, i) =>
-                      i === index ? { ...row, label: e.target.value } : row,
-                    );
-                    onChange({ ...content, nav: { ...content.nav, links } });
-                  }}
-                />
-                <input
-                  className="w-full border border-line bg-background px-2 py-1 text-sm"
-                  value={link.href}
-                  onChange={(e) => {
-                    const links = content.nav.links.map((row, i) =>
-                      i === index ? { ...row, href: e.target.value } : row,
-                    );
-                    onChange({ ...content, nav: { ...content.nav, links } });
-                  }}
-                />
-                <RemoveButton
-                  title="Remove this nav link?"
-                  description={`This removes “${link.label || "Link"}” from the header menu. You can undo for a few seconds after.`}
-                  toastMessage="Nav link removed."
-                  onRemove={() =>
-                    onChange({
-                      ...content,
-                      nav: {
-                        ...content.nav,
-                        links: content.nav.links.filter((_, i) => i !== index),
-                      },
-                    })
-                  }
-/>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
 function renderPreview(
   section: PageSection,
   content: SiteContent,
   projectsEditor?: ProjectsEditorHooks,
 ) {
+  section = visibleSection(section);
   const empty = emptySectionMessage(section);
   if (empty) return <EmptySectionCard section={section} message={empty} />;
   switch (section.type) {

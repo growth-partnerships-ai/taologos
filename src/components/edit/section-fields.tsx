@@ -4,38 +4,38 @@ import { useCallback, useState } from "react";
 import type {
   CertificateItem,
   ClientLogo,
+  ContactEntry,
   GalleryImage,
   PageSection,
+  ServiceItem,
   SiteContent,
   StatItem,
   TeamMember,
   TestimonialItem,
+  ValueItem,
 } from "@/lib/content/types";
-import { RemoveButton } from "@/components/edit/edit-actions";
-import { ImageUploadField } from "@/components/edit/image-upload-field";
+import {
+  Field,
+  LINE_BREAK_HINT,
+  TextArea,
+  TextInput,
+  inputClass,
+} from "@/components/edit/fields";
+import {
+  ImageAddButton,
+  ImageUploadField,
+} from "@/components/edit/image-upload-field";
+import { LinkPicker } from "@/components/edit/link-picker";
+import { SortableList } from "@/components/edit/sortable-list";
 import {
   ProjectsEditor,
   type ProjectsFocusTarget,
   type ProjectsSelection,
 } from "@/components/edit/projects-editor";
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block text-sm">
-      <span className="text-muted">{label}</span>
-      <div className="mt-2">{children}</div>
-    </label>
-  );
+function newId(prefix: string) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
-
-const inputClass =
-  "w-full border border-line bg-background px-3 py-2 text-sm text-cream outline-none focus:border-accent";
 
 type Props = {
   section: PageSection;
@@ -50,6 +50,56 @@ type Props = {
   /** Position among the movable (non-Hero) sections; absent for the Hero. */
   order?: { index: number; total: number; onMove: (direction: -1 | 1) => void };
 };
+
+/** The small heading, title and (optionally) the text under the title that most sections share. */
+function Heading({
+  data,
+  patch,
+  intro = false,
+  titlePlaceholder,
+}: {
+  data: { eyebrow?: string; title?: string; intro?: string };
+  patch: (partial: Record<string, unknown>) => void;
+  intro?: boolean;
+  titlePlaceholder?: string;
+}) {
+  return (
+    <>
+      <Field
+        label="Small heading above the title"
+        hint="Short orange text, usually one or two words."
+      >
+        <TextInput
+          value={data.eyebrow}
+          onChange={(eyebrow) => patch({ eyebrow })}
+          placeholder="e.g. What we do"
+        />
+      </Field>
+      <Field label="Title">
+        <TextInput
+          value={data.title}
+          onChange={(title) => patch({ title })}
+          placeholder={titlePlaceholder}
+        />
+      </Field>
+      {intro ? (
+        <Field label="Text under the title" hint={LINE_BREAK_HINT}>
+          <TextArea
+            value={data.intro}
+            onChange={(value) => patch({ intro: value })}
+            rows={3}
+          />
+        </Field>
+      ) : null}
+    </>
+  );
+}
+
+const removeCopy = (noun: string, from: string) => ({
+  title: `Remove this ${noun}?`,
+  description: `It will be removed from ${from}. You can undo for a few seconds after.`,
+  toast: `${noun.charAt(0).toUpperCase()}${noun.slice(1)} removed.`,
+});
 
 export function SectionFields({
   section,
@@ -115,414 +165,317 @@ export function SectionFields({
               </span>
             </div>
           ) : section.type === "hero" ? (
-            <p className="text-xs text-muted">The Hero always stays at the top of the page.</p>
+            <p className="text-xs text-muted">
+              The Hero always stays at the top of the page.
+            </p>
           ) : null}
         </div>
       )}
 
       {section.type === "hero" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
+          <Field
+            label="Small heading above the title"
+            hint="Short orange text above the headline."
+          >
+            <TextInput
               value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
+              onChange={(eyebrow) => patchData({ eyebrow })}
+              placeholder="e.g. Company profile 2026"
             />
           </Field>
-          <Field label="Headline">
-            <input
-              className={inputClass}
+          <Field
+            label="Headline"
+            hint="If left empty, the slogan from the footer is shown instead."
+          >
+            <TextInput
               value={section.data.headline}
-              onChange={(e) => patchData({ headline: e.target.value })}
+              onChange={(headline) => patchData({ headline })}
+              placeholder="e.g. Your Vision, Our Construction"
             />
           </Field>
-          <Field label="Supporting">
-            <textarea
-              className={inputClass}
-              rows={3}
+          <Field label="Text under the headline" hint={LINE_BREAK_HINT}>
+            <TextArea
               value={section.data.supporting}
-              onChange={(e) => patchData({ supporting: e.target.value })}
+              onChange={(supporting) => patchData({ supporting })}
             />
           </Field>
           <ImageUploadField
-            label="Hero image"
+            label="Background photo"
             value={section.data.image}
-            onChange={(url) => patchData({ image: url })}
+            onChange={(image) => patchData({ image })}
+            removeEffect="The Hero will show a plain dark background."
+            alt={section.data.imageAlt}
+            onAltChange={(imageAlt) => patchData({ imageAlt })}
+            altPlaceholder="e.g. Tower cranes over a building site at night"
           />
-          <Field label="Primary button label">
-            <input
-              className={inputClass}
+          <Field label="Main button: text">
+            <TextInput
               value={section.data.primaryCtaLabel}
-              onChange={(e) => patchData({ primaryCtaLabel: e.target.value })}
+              onChange={(primaryCtaLabel) => patchData({ primaryCtaLabel })}
+              placeholder="e.g. View projects"
             />
           </Field>
-          <Field label="Primary button link">
-            <input
-              className={inputClass}
-              value={section.data.primaryCtaHref}
-              onChange={(e) => patchData({ primaryCtaHref: e.target.value })}
-            />
-          </Field>
-          <Field label="Secondary button label">
-            <input
-              className={inputClass}
+          <LinkPicker
+            label="Main button: goes to"
+            value={section.data.primaryCtaHref}
+            onChange={(primaryCtaHref) => patchData({ primaryCtaHref })}
+            sections={content.sections}
+          />
+          <Field label="Second button: text">
+            <TextInput
               value={section.data.secondaryCtaLabel}
-              onChange={(e) => patchData({ secondaryCtaLabel: e.target.value })}
+              onChange={(secondaryCtaLabel) => patchData({ secondaryCtaLabel })}
+              placeholder="e.g. Contact us"
             />
           </Field>
-          <Field label="Secondary button link">
-            <input
-              className={inputClass}
-              value={section.data.secondaryCtaHref}
-              onChange={(e) => patchData({ secondaryCtaHref: e.target.value })}
-            />
-          </Field>
+          <LinkPicker
+            label="Second button: goes to"
+            value={section.data.secondaryCtaHref}
+            onChange={(secondaryCtaHref) => patchData({ secondaryCtaHref })}
+            sections={content.sections}
+          />
         </>
       ) : null}
 
       {section.type === "whoWeAre" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          <Field label="Body">
-            <textarea
-              className={inputClass}
-              rows={6}
+          <Heading
+            data={section.data}
+            patch={patchData}
+            titlePlaceholder="e.g. Who we are"
+          />
+          <Field label="Text" hint={LINE_BREAK_HINT}>
+            <TextArea
               value={section.data.body}
-              onChange={(e) => patchData({ body: e.target.value })}
+              onChange={(body) => patchData({ body })}
+              rows={6}
             />
           </Field>
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-sm text-muted">Credentials</p>
-              <button
-                type="button"
-                className="edit-btn text-xs text-accent"
-                onClick={() =>
-                  patchData({
-                    credentials: [...section.data.credentials, "New credential"],
-                  })
-                }
-              >
-                Add
-              </button>
-            </div>
-            <ul className="space-y-2">
-              {section.data.credentials.map((item, index) => {
-                const previous = section.data.credentials;
-                return (
-                <li key={index} className="flex gap-2">
-                  <input
-                    className={inputClass}
-                    value={item}
-                    onChange={(e) => {
-                      const next = [...section.data.credentials];
-                      next[index] = e.target.value;
-                      patchData({ credentials: next });
-                    }}
-                  />
-                  <RemoveButton
-                    title="Remove this credential?"
-                    description="This removes it from Who we are. You can undo for a few seconds after."
-                    toastMessage="Credential removed."
-                    onRemove={() =>
-                      patchData({
-                        credentials: previous.filter((_, i) => i !== index),
-                      })
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="edit-btn text-xs text-muted"
-                    disabled={index === 0}
-                    onClick={() => {
-                      if (index === 0) return;
-                      const next = [...section.data.credentials];
-                      [next[index - 1], next[index]] = [
-                        next[index],
-                        next[index - 1],
-                      ];
-                      patchData({ credentials: next });
-                    }}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    className="edit-btn text-xs text-muted"
-                    disabled={index === section.data.credentials.length - 1}
-                    onClick={() => {
-                      if (index >= section.data.credentials.length - 1) return;
-                      const next = [...section.data.credentials];
-                      [next[index + 1], next[index]] = [
-                        next[index],
-                        next[index + 1],
-                      ];
-                      patchData({ credentials: next });
-                    }}
-                  >
-                    ↓
-                  </button>
-                </li>
-                );
-              })}
-            </ul>
-          </div>
+          <StringList
+            label="Credentials"
+            hint="Short lines shown in boxes beside the text."
+            items={section.data.credentials}
+            onChange={(credentials) => patchData({ credentials })}
+            itemNoun="credential"
+            placeholder="e.g. Grade 6 general contractor licence"
+            from="Who we are"
+          />
         </>
       ) : null}
 
       {section.type === "missionVision" ? (
         <>
           <Field label="Mission title">
-            <input
-              className={inputClass}
+            <TextInput
               value={section.data.missionTitle}
-              onChange={(e) => patchData({ missionTitle: e.target.value })}
+              onChange={(missionTitle) => patchData({ missionTitle })}
+              placeholder="e.g. Mission"
             />
           </Field>
-          <Field label="Mission body">
-            <textarea
-              className={inputClass}
-              rows={4}
+          <Field label="Mission text" hint={LINE_BREAK_HINT}>
+            <TextArea
               value={section.data.missionBody}
-              onChange={(e) => patchData({ missionBody: e.target.value })}
+              onChange={(missionBody) => patchData({ missionBody })}
+              rows={4}
             />
           </Field>
           <Field label="Vision title">
-            <input
-              className={inputClass}
+            <TextInput
               value={section.data.visionTitle}
-              onChange={(e) => patchData({ visionTitle: e.target.value })}
+              onChange={(visionTitle) => patchData({ visionTitle })}
+              placeholder="e.g. Vision"
             />
           </Field>
-          <Field label="Vision body">
-            <textarea
-              className={inputClass}
-              rows={4}
+          <Field label="Vision text" hint={LINE_BREAK_HINT}>
+            <TextArea
               value={section.data.visionBody}
-              onChange={(e) => patchData({ visionBody: e.target.value })}
+              onChange={(visionBody) => patchData({ visionBody })}
+              rows={4}
             />
           </Field>
         </>
       ) : null}
 
-      {section.type === "values" || section.type === "services" ? (
+      {section.type === "values" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          {"intro" in section.data ? (
-            <Field label="Intro">
-              <textarea
-                className={inputClass}
-                rows={2}
-                value={section.data.intro}
-                onChange={(e) => patchData({ intro: e.target.value })}
-              />
-            </Field>
-          ) : null}
-          {section.type === "services" ? (
-            <ImageUploadField
-              label="Background image"
-              value={section.data.image}
-              onChange={(url) => patchData({ image: url })}
-            />
-          ) : null}
-          <ListEditor
-            label={section.type === "values" ? "Values" : "Services"}
+          <Heading
+            data={section.data}
+            patch={patchData}
+            intro
+            titlePlaceholder="e.g. Values"
+          />
+          <SortableList<ValueItem>
+            label="Values"
             items={section.data.items}
             onChange={(items) => patchData({ items })}
+            itemNoun="value"
+            createItem={() => ({
+              id: newId("value"),
+              title: "",
+              description: "",
+            })}
+            summary={(item) => ({
+              title: item.title,
+              subtitle: item.description,
+            })}
+            removeCopy={removeCopy("value", "Values")}
+            renderFields={(item, patch) => (
+              <>
+                <Field label="Title">
+                  <TextInput
+                    value={item.title}
+                    onChange={(title) => patch({ title })}
+                    placeholder="e.g. Quality"
+                  />
+                </Field>
+                <Field label="Description" hint={LINE_BREAK_HINT}>
+                  <TextArea
+                    value={item.description}
+                    onChange={(description) => patch({ description })}
+                  />
+                </Field>
+              </>
+            )}
+          />
+        </>
+      ) : null}
+
+      {section.type === "services" ? (
+        <>
+          <Heading
+            data={section.data}
+            patch={patchData}
+            titlePlaceholder="e.g. Services"
+          />
+          <ImageUploadField
+            label="Background photo"
+            hint="Shown faded behind the services."
+            value={section.data.image}
+            onChange={(image) => patchData({ image })}
+            removeEffect="The section will show a plain dark background."
+          />
+          <SortableList<ServiceItem>
+            label="Services"
+            items={section.data.items}
+            onChange={(items) => patchData({ items })}
+            itemNoun="service"
+            createItem={() => ({
+              id: newId("service"),
+              title: "",
+              description: "",
+            })}
+            summary={(item) => ({
+              title: item.title,
+              subtitle: item.description,
+            })}
+            removeCopy={removeCopy("service", "Services")}
+            renderFields={(item, patch) => (
+              <>
+                <Field label="Service name">
+                  <TextInput
+                    value={item.title}
+                    onChange={(title) => patch({ title })}
+                    placeholder="e.g. Building construction"
+                  />
+                </Field>
+                <Field label="Description" hint={LINE_BREAK_HINT}>
+                  <TextArea
+                    value={item.description}
+                    onChange={(description) => patch({ description })}
+                  />
+                </Field>
+              </>
+            )}
           />
         </>
       ) : null}
 
       {section.type === "contact" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          <Field label="Intro">
-            <textarea
-              className={inputClass}
-              rows={3}
-              value={section.data.intro}
-              onChange={(e) => patchData({ intro: e.target.value })}
-            />
-          </Field>
-          <Field label="Form — Name">
-            <input
-              className={inputClass}
-              value={section.data.formNameLabel}
-              onChange={(e) => patchData({ formNameLabel: e.target.value })}
-            />
-          </Field>
-          <Field label="Form — Phone">
-            <input
-              className={inputClass}
-              value={section.data.formPhoneLabel}
-              onChange={(e) => patchData({ formPhoneLabel: e.target.value })}
-            />
-          </Field>
-          <Field label="Form — Email">
-            <input
-              className={inputClass}
-              value={section.data.formEmailLabel}
-              onChange={(e) => patchData({ formEmailLabel: e.target.value })}
-            />
-          </Field>
-          <Field label="Form — Message">
-            <input
-              className={inputClass}
-              value={section.data.formMessageLabel}
-              onChange={(e) => patchData({ formMessageLabel: e.target.value })}
-            />
-          </Field>
-          <Field label="Submit button">
-            <input
-              className={inputClass}
-              value={section.data.formSubmitLabel}
-              onChange={(e) => patchData({ formSubmitLabel: e.target.value })}
-            />
-          </Field>
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-sm text-muted">Contact methods</p>
-              <button
-                type="button"
-                className="edit-btn text-xs text-accent"
-                onClick={() =>
-                  onChangeContacts?.([
-                    ...content.contacts,
-                    {
-                      id: `c-${Date.now()}`,
-                      label: "Label",
-                      value: "Value",
-                      kind: "other",
-                    },
-                  ])
-                }
-              >
-                Add
-              </button>
-            </div>
-            <ul className="space-y-3">
-              {content.contacts.map((entry, index) => (
-                <li key={entry.id} className="space-y-2 border border-line p-3">
-                  <input
-                    className={inputClass}
-                    placeholder="Label (key)"
+          <Heading
+            data={section.data}
+            patch={patchData}
+            intro
+            titlePlaceholder="e.g. Contact us"
+          />
+          <SortableList<ContactEntry>
+            label="Contact details"
+            hint="Phone numbers, emails and addresses shown beside the form."
+            items={content.contacts}
+            onChange={(contacts) => onChangeContacts?.(contacts)}
+            itemNoun="contact detail"
+            createItem={() => ({
+              id: newId("contact"),
+              label: "",
+              value: "",
+              kind: "other",
+            })}
+            summary={(entry) => ({ title: entry.value, subtitle: entry.label })}
+            removeCopy={removeCopy("contact detail", "the Contact section")}
+            renderFields={(entry, patch) => (
+              <>
+                <Field
+                  label="Label"
+                  hint="The small heading above it, e.g. Phone, Email or Office."
+                >
+                  <TextInput
                     value={entry.label}
-                    onChange={(e) => {
-                      const next = content.contacts.map((c, i) =>
-                        i === index ? { ...c, label: e.target.value } : c,
-                      );
-                      onChangeContacts?.(next);
-                    }}
+                    onChange={(label) => patch({ label })}
+                    placeholder="e.g. Phone"
                   />
-                  <input
-                    className={inputClass}
-                    placeholder="Value"
+                </Field>
+                <Field label="Shown as">
+                  <TextInput
                     value={entry.value}
-                    onChange={(e) => {
-                      const next = content.contacts.map((c, i) =>
-                        i === index ? { ...c, value: e.target.value } : c,
-                      );
-                      onChangeContacts?.(next);
-                    }}
+                    onChange={(value) => patch({ value })}
+                    placeholder="e.g. +251 91 012 7252"
                   />
-                  <input
-                    className={inputClass}
-                    placeholder="Link (tel: / mailto:)"
-                    value={entry.href || ""}
-                    onChange={(e) => {
-                      const next = content.contacts.map((c, i) =>
-                        i === index ? { ...c, href: e.target.value } : c,
-                      );
-                      onChangeContacts?.(next);
-                    }}
+                </Field>
+                <Field
+                  label="Link (optional)"
+                  hint="tel:+251… makes it a phone link, mailto:… an email link."
+                >
+                  <TextInput
+                    value={entry.href}
+                    onChange={(href) => patch({ href })}
+                    placeholder="e.g. tel:+251910127252"
                   />
-                  <div className="flex gap-2">
-                    <RemoveButton
-                      title="Remove this contact method?"
-                      description="This removes it from the Contact section. You can undo for a few seconds after."
-                      toastMessage="Contact method removed."
-                      onRemove={() =>
-                        onChangeContacts?.(
-                          content.contacts.filter((_, i) => i !== index),
-                        )
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="edit-btn text-xs text-muted"
-                      disabled={index === 0}
-                      onClick={() => {
-                        if (index === 0) return;
-                        const next = [...content.contacts];
-                        [next[index - 1], next[index]] = [
-                          next[index],
-                          next[index - 1],
-                        ];
-                        onChangeContacts?.(next);
-                      }}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className="edit-btn text-xs text-muted"
-                      disabled={index === content.contacts.length - 1}
-                      onClick={() => {
-                        if (index >= content.contacts.length - 1) return;
-                        const next = [...content.contacts];
-                        [next[index + 1], next[index]] = [
-                          next[index],
-                          next[index + 1],
-                        ];
-                        onChangeContacts?.(next);
-                      }}
-                    >
-                      ↓
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+                </Field>
+              </>
+            )}
+          />
+          <Field label="Form field: Name">
+            <TextInput
+              value={section.data.formNameLabel}
+              onChange={(formNameLabel) => patchData({ formNameLabel })}
+            />
+          </Field>
+          <Field label="Form field: Phone">
+            <TextInput
+              value={section.data.formPhoneLabel}
+              onChange={(formPhoneLabel) => patchData({ formPhoneLabel })}
+            />
+          </Field>
+          <Field label="Form field: Email">
+            <TextInput
+              value={section.data.formEmailLabel}
+              onChange={(formEmailLabel) => patchData({ formEmailLabel })}
+            />
+          </Field>
+          <Field label="Form field: Message">
+            <TextInput
+              value={section.data.formMessageLabel}
+              onChange={(formMessageLabel) => patchData({ formMessageLabel })}
+            />
+          </Field>
+          <Field label="Send button text">
+            <TextInput
+              value={section.data.formSubmitLabel}
+              onChange={(formSubmitLabel) => patchData({ formSubmitLabel })}
+              placeholder="e.g. Send message"
+            />
+          </Field>
         </>
       ) : null}
 
@@ -537,26 +490,12 @@ export function SectionFields({
 
       {section.type === "simpleText" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          <Field label="Body">
-            <textarea
-              className={inputClass}
-              rows={6}
+          <Heading data={section.data} patch={patchData} />
+          <Field label="Text" hint={LINE_BREAK_HINT}>
+            <TextArea
               value={section.data.body}
-              onChange={(e) => patchData({ body: e.target.value })}
+              onChange={(body) => patchData({ body })}
+              rows={6}
             />
           </Field>
         </>
@@ -564,34 +503,23 @@ export function SectionFields({
 
       {section.type === "imageText" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          <Field label="Body">
-            <textarea
-              className={inputClass}
-              rows={5}
+          <Heading data={section.data} patch={patchData} />
+          <Field label="Text" hint={LINE_BREAK_HINT}>
+            <TextArea
               value={section.data.body}
-              onChange={(e) => patchData({ body: e.target.value })}
+              onChange={(body) => patchData({ body })}
+              rows={5}
             />
           </Field>
           <ImageUploadField
-            label="Image"
+            label="Photo"
             value={section.data.image}
-            onChange={(url) => patchData({ image: url })}
+            onChange={(image) => patchData({ image })}
+            removeEffect="The text will fill the full width."
+            alt={section.data.imageAlt}
+            onAltChange={(imageAlt) => patchData({ imageAlt })}
           />
-          <Field label="Image position">
+          <Field label="Photo side">
             <select
               className={inputClass}
               value={section.data.imagePosition}
@@ -601,8 +529,8 @@ export function SectionFields({
                 })
               }
             >
-              <option value="left">Image left</option>
-              <option value="right">Image right</option>
+              <option value="left">Photo on the left</option>
+              <option value="right">Photo on the right</option>
             </select>
           </Field>
         </>
@@ -610,75 +538,112 @@ export function SectionFields({
 
       {section.type === "stats" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          <StatsEditor
+          <Heading data={section.data} patch={patchData} />
+          <SortableList<StatItem>
+            label="Numbers"
             items={section.data.items}
             onChange={(items) => patchData({ items })}
+            itemNoun="number"
+            createItem={() => ({
+              id: newId("stat"),
+              number: "",
+              label: "",
+              detail: "",
+            })}
+            summary={(item) => ({
+              title: [item.number, item.label].filter(Boolean).join(" "),
+              subtitle: item.detail,
+            })}
+            removeCopy={removeCopy("number", "Stats")}
+            renderFields={(item, patch) => (
+              <>
+                <Field
+                  label="Number"
+                  hint="Shown large, e.g. 120+ or 15 years."
+                >
+                  <TextInput
+                    value={item.number}
+                    onChange={(number) => patch({ number })}
+                    placeholder="e.g. 120+"
+                  />
+                </Field>
+                <Field label="Label">
+                  <TextInput
+                    value={item.label}
+                    onChange={(label) => patch({ label })}
+                    placeholder="e.g. Projects completed"
+                  />
+                </Field>
+                <Field label="Extra detail (optional)">
+                  <TextInput
+                    value={item.detail}
+                    onChange={(detail) => patch({ detail })}
+                    placeholder="e.g. Across Addis Ababa and Oromia"
+                  />
+                </Field>
+              </>
+            )}
           />
         </>
       ) : null}
 
       {section.type === "gallery" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
+          <Heading data={section.data} patch={patchData} />
           <label className="flex items-center gap-2 text-sm text-cream">
             <input
               type="checkbox"
               checked={section.data.autoplay}
               onChange={(e) => patchData({ autoplay: e.target.checked })}
             />
-            Auto-play
+            Change photo automatically every 5 seconds
           </label>
-          <GalleryImagesEditor
-            images={section.data.images}
+          <SortableList<GalleryImage>
+            label="Photos"
+            items={section.data.images}
             onChange={(images) => patchData({ images })}
+            itemNoun="photo"
+            emptyText="No photos yet. Add some below."
+            addSlot={
+              <ImageAddButton
+                label="+ Add photos"
+                onAdd={(urls) =>
+                  patchData({
+                    images: [
+                      ...section.data.images,
+                      ...urls.map((src) => ({
+                        id: newId("img"),
+                        src,
+                        alt: "",
+                      })),
+                    ],
+                  })
+                }
+              />
+            }
+            summary={(img, index) => ({
+              title: img.alt?.trim() || `Photo ${index + 1}`,
+              image: img.src,
+            })}
+            removeCopy={removeCopy("photo", "the gallery")}
+            renderFields={(img, patch) => (
+              <ImageUploadField
+                label="Photo"
+                value={img.src}
+                onChange={(src) => patch({ src })}
+                removable={false}
+                alt={img.alt}
+                onAltChange={(alt) => patch({ alt })}
+              />
+            )}
           />
         </>
       ) : null}
 
       {section.type === "clientsMarquee" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          <Field label="Direction">
+          <Heading data={section.data} patch={patchData} />
+          <Field label="Sliding direction">
             <select
               className={inputClass}
               value={section.data.direction}
@@ -692,113 +657,231 @@ export function SectionFields({
               <option value="ltr">Left to right</option>
             </select>
           </Field>
-          <LogosEditor
-            logos={section.data.logos}
+          <SortableList<ClientLogo>
+            label="Client logos"
+            items={section.data.logos}
             onChange={(logos) => patchData({ logos })}
+            itemNoun="logo"
+            emptyText="No logos yet. Add some below."
+            addSlot={
+              <ImageAddButton
+                label="+ Add logos"
+                onAdd={(urls) =>
+                  patchData({
+                    logos: [
+                      ...section.data.logos,
+                      ...urls.map((image) => ({
+                        id: newId("logo"),
+                        image,
+                        name: "",
+                      })),
+                    ],
+                  })
+                }
+              />
+            }
+            summary={(logo, index) => ({
+              title: logo.name?.trim() || `Logo ${index + 1}`,
+              image: logo.image,
+            })}
+            removeCopy={removeCopy("logo", "the client logos")}
+            renderFields={(logo, patch) => (
+              <>
+                <Field
+                  label="Client name"
+                  hint="Read aloud to blind visitors and used by Google."
+                >
+                  <TextInput
+                    value={logo.name}
+                    onChange={(name) => patch({ name })}
+                    placeholder="e.g. Awash Bank"
+                  />
+                </Field>
+                <ImageUploadField
+                  label="Logo"
+                  value={logo.image}
+                  onChange={(image) => patch({ image })}
+                  removable={false}
+                />
+              </>
+            )}
           />
         </>
       ) : null}
 
       {section.type === "testimonials" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          <Field label="Intro">
-            <textarea
-              className={inputClass}
-              rows={2}
-              value={section.data.intro}
-              onChange={(e) => patchData({ intro: e.target.value })}
-            />
-          </Field>
-          <TestimonialsEditor
+          <Heading data={section.data} patch={patchData} intro />
+          <SortableList<TestimonialItem>
+            label="Testimonials"
             items={section.data.items}
             onChange={(items) => patchData({ items })}
+            itemNoun="testimonial"
+            createItem={() => ({
+              id: newId("t"),
+              quote: "",
+              name: "",
+              role: "",
+              company: "",
+            })}
+            summary={(item) => ({
+              title: item.name,
+              subtitle: item.quote,
+              image: item.photo,
+            })}
+            removeCopy={removeCopy("testimonial", "Testimonials")}
+            renderFields={(item, patch) => (
+              <>
+                <Field label="Quote" hint={LINE_BREAK_HINT}>
+                  <TextArea
+                    value={item.quote}
+                    onChange={(quote) => patch({ quote })}
+                    placeholder="What the client said about working with you"
+                  />
+                </Field>
+                <Field label="Name">
+                  <TextInput
+                    value={item.name}
+                    onChange={(name) => patch({ name })}
+                    placeholder="e.g. Abebe Kebede"
+                  />
+                </Field>
+                <Field label="Role (optional)">
+                  <TextInput
+                    value={item.role}
+                    onChange={(role) => patch({ role })}
+                    placeholder="e.g. Project Manager"
+                  />
+                </Field>
+                <Field label="Company (optional)">
+                  <TextInput
+                    value={item.company}
+                    onChange={(company) => patch({ company })}
+                    placeholder="e.g. Awash Bank"
+                  />
+                </Field>
+                <ImageUploadField
+                  label="Photo (optional)"
+                  value={item.photo || ""}
+                  onChange={(photo) => patch({ photo })}
+                  removeEffect="No photo will be shown on the card."
+                />
+              </>
+            )}
           />
         </>
       ) : null}
 
-      {section.type === "recognition" || section.type === "team" ? (
-        <p className="text-sm text-muted">
-          Edit items below. More detailed project/certificate tools continue to
-          expand here.
-        </p>
-      ) : null}
-
       {section.type === "recognition" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
+          <Heading data={section.data} patch={patchData} intro />
+          <Field
+            label="“Presented to” wording"
+            hint="Shown before the recipient's name on each certificate."
+          >
+            <TextInput
+              value={section.data.presentedToLabel}
+              onChange={(presentedToLabel) => patchData({ presentedToLabel })}
+              placeholder="e.g. Presented to"
             />
           </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          <Field label="Intro">
-            <textarea
-              className={inputClass}
-              rows={2}
-              value={section.data.intro}
-              onChange={(e) => patchData({ intro: e.target.value })}
-            />
-          </Field>
-          <RecognitionEditor
+          <SortableList<CertificateItem>
+            label="Certificates"
             items={section.data.items}
-            presentedToLabel={section.data.presentedToLabel}
-            onPresentedToLabel={(presentedToLabel) =>
-              patchData({ presentedToLabel })
-            }
             onChange={(items) => patchData({ items })}
+            itemNoun="certificate"
+            createItem={() => ({
+              id: newId("cert"),
+              title: "",
+              issuer: "",
+              recipient: "",
+              summary: "",
+              highlights: [],
+              image: "",
+            })}
+            summary={(item) => ({
+              title: item.title,
+              subtitle: item.issuer,
+              image: item.image,
+            })}
+            removeCopy={removeCopy("certificate", "Recognition")}
+            renderFields={(item, patch) => (
+              <>
+                <Field label="Certificate name">
+                  <TextInput
+                    value={item.title}
+                    onChange={(title) => patch({ title })}
+                    placeholder="e.g. Certificate of Appreciation"
+                  />
+                </Field>
+                <Field label="Issued by">
+                  <TextInput
+                    value={item.issuer}
+                    onChange={(issuer) => patch({ issuer })}
+                    placeholder="e.g. United Nations Office for Project Services"
+                  />
+                </Field>
+                <Field label="Presented to">
+                  <TextInput
+                    value={item.recipient}
+                    onChange={(recipient) => patch({ recipient })}
+                    placeholder="e.g. Taologos Construction"
+                  />
+                </Field>
+                <ImageUploadField
+                  label="Certificate scan"
+                  value={item.image}
+                  onChange={(image) => patch({ image })}
+                  removeEffect="The certificate will be shown without a picture."
+                  alt={item.imageAlt}
+                  onAltChange={(imageAlt) => patch({ imageAlt })}
+                  altPlaceholder="e.g. Signed certificate of appreciation from UNOPS"
+                />
+              </>
+            )}
           />
         </>
       ) : null}
 
       {section.type === "team" ? (
         <>
-          <Field label="Eyebrow">
-            <input
-              className={inputClass}
-              value={section.data.eyebrow}
-              onChange={(e) => patchData({ eyebrow: e.target.value })}
-            />
-          </Field>
-          <Field label="Title">
-            <input
-              className={inputClass}
-              value={section.data.title}
-              onChange={(e) => patchData({ title: e.target.value })}
-            />
-          </Field>
-          <Field label="Intro">
-            <textarea
-              className={inputClass}
-              rows={2}
-              value={section.data.intro}
-              onChange={(e) => patchData({ intro: e.target.value })}
-            />
-          </Field>
-          <TeamEditor
-            members={section.data.members}
+          <Heading data={section.data} patch={patchData} intro />
+          <SortableList<TeamMember>
+            label="Team members"
+            items={section.data.members}
             onChange={(members) => patchData({ members })}
+            itemNoun="team member"
+            createItem={() => ({ id: newId("m"), name: "", role: "", bio: "" })}
+            summary={(member) => ({
+              title: member.name,
+              subtitle: member.role,
+              image: member.photo,
+            })}
+            removeCopy={removeCopy("team member", "the Team section")}
+            renderFields={(member, patch) => (
+              <>
+                <Field label="Name">
+                  <TextInput
+                    value={member.name}
+                    onChange={(name) => patch({ name })}
+                    placeholder="e.g. Binyam Tesfaye"
+                  />
+                </Field>
+                <Field label="Role" hint="Shown under the name on the card.">
+                  <TextInput
+                    value={member.role}
+                    onChange={(role) => patch({ role })}
+                    placeholder="e.g. Site Engineer"
+                  />
+                </Field>
+                <ImageUploadField
+                  label="Photo"
+                  value={member.photo || ""}
+                  onChange={(photo) => patch({ photo })}
+                  removeEffect="The card will show their initials instead."
+                />
+              </>
+            )}
           />
         </>
       ) : null}
@@ -816,622 +899,54 @@ export function SectionFields({
   );
 }
 
-function ListEditor({
+/** A reorderable list of one-line texts (stored as plain strings). */
+function StringList({
   label,
+  hint,
   items,
   onChange,
+  itemNoun,
+  placeholder,
+  from,
 }: {
   label: string;
-  items: Array<{ id: string; title: string; description: string }>;
-  onChange: (
-    items: Array<{ id: string; title: string; description: string }>,
-  ) => void;
+  hint?: string;
+  items: string[];
+  onChange: (items: string[]) => void;
+  itemNoun: string;
+  placeholder?: string;
+  from: string;
 }) {
-  return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <p className="text-sm text-muted">{label}</p>
-        <button
-          type="button"
-          className="edit-btn text-xs text-accent"
-          onClick={() =>
-            onChange([
-              ...items,
-              {
-                id: `item-${Date.now()}`,
-                title: "New item",
-                description: "Description",
-              },
-            ])
-          }
-        >
-          Add
-        </button>
-      </div>
-      <ul className="space-y-3">
-        {items.map((item, index) => {
-          const previous = items;
-          return (
-          <li key={item.id} className="space-y-2 border border-line p-3">
-            <input
-              className={inputClass}
-              value={item.title}
-              onChange={(e) => {
-                const next = items.map((row, i) =>
-                  i === index ? { ...row, title: e.target.value } : row,
-                );
-                onChange(next);
-              }}
-            />
-            <textarea
-              className={inputClass}
-              rows={2}
-              value={item.description}
-              onChange={(e) => {
-                const next = items.map((row, i) =>
-                  i === index ? { ...row, description: e.target.value } : row,
-                );
-                onChange(next);
-              }}
-            />
-            <div className="flex gap-2">
-              <RemoveButton
-                title="Remove this item?"
-                description="This removes it from the list. You can undo for a few seconds after."
-                toastMessage="Item removed."
-                onRemove={() =>
-                  onChange(previous.filter((_, i) => i !== index))
-                }
-              />
-              <button
-                type="button"
-                className="edit-btn text-xs text-muted"
-                disabled={index === 0}
-                onClick={() => {
-                  if (index === 0) return;
-                  const next = [...items];
-                  [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                  onChange(next);
-                }}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="edit-btn text-xs text-muted"
-                disabled={index === items.length - 1}
-                onClick={() => {
-                  if (index >= items.length - 1) return;
-                  const next = [...items];
-                  [next[index + 1], next[index]] = [next[index], next[index + 1]];
-                  onChange(next);
-                }}
-              >
-                ↓
-              </button>
-            </div>
-          </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
+  const [ids, setIds] = useState(() => items.map(() => newId("line")));
+  let rowIds = ids;
+  if (ids.length !== items.length) {
+    rowIds = items.map((_, i) => ids[i] ?? newId("line"));
+    setIds(rowIds);
+  }
+  const rows = items.map((text, i) => ({ id: rowIds[i], text }));
 
-function StatsEditor({
-  items,
-  onChange,
-}: {
-  items: StatItem[];
-  onChange: (items: StatItem[]) => void;
-}) {
   return (
-    <div>
-      <div className="mb-2 flex justify-between">
-        <p className="text-sm text-muted">Stats</p>
-        <button
-          type="button"
-          className="edit-btn text-xs text-accent"
-          onClick={() =>
-            onChange([
-              ...items,
-              {
-                id: `stat-${Date.now()}`,
-                number: "0+",
-                label: "Label",
-                detail: "",
-              },
-            ])
-          }
-        >
-          Add
-        </button>
-      </div>
-      <ul className="space-y-2">
-        {items.map((item, index) => {
-          const previous = items;
-          return (
-          <li key={item.id} className="space-y-2 border border-line p-2">
-            <input
-              className={inputClass}
-              value={item.number}
-              onChange={(e) =>
-                onChange(
-                  items.map((row, i) =>
-                    i === index ? { ...row, number: e.target.value } : row,
-                  ),
-                )
-              }
-            />
-            <input
-              className={inputClass}
-              value={item.label}
-              onChange={(e) =>
-                onChange(
-                  items.map((row, i) =>
-                    i === index ? { ...row, label: e.target.value } : row,
-                  ),
-                )
-              }
-            />
-            <input
-              className={inputClass}
-              placeholder="Detail (optional)"
-              value={item.detail || ""}
-              onChange={(e) =>
-                onChange(
-                  items.map((row, i) =>
-                    i === index ? { ...row, detail: e.target.value } : row,
-                  ),
-                )
-              }
-            />
-            <RemoveButton
-              title="Remove this stat?"
-              description="This removes it from the stats section. You can undo for a few seconds after."
-              toastMessage="Stat removed."
-              onRemove={() =>
-                onChange(previous.filter((_, i) => i !== index))
-              }
-            />
-          </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function GalleryImagesEditor({
-  images,
-  onChange,
-}: {
-  images: GalleryImage[];
-  onChange: (images: GalleryImage[]) => void;
-}) {
-  return (
-    <div>
-      <div className="mb-2 flex justify-between">
-        <p className="text-sm text-muted">Images</p>
-        <ImageUploadField
-          label="Add image"
-          value=""
-          onChange={(url) =>
-            onChange([
-              ...images,
-              { id: `img-${Date.now()}`, src: url, alt: "" },
-            ])
-          }
+    <SortableList<{ id: string; text: string }>
+      label={label}
+      hint={hint}
+      inline
+      items={rows}
+      onChange={(next) => {
+        setIds(next.map((row) => row.id));
+        onChange(next.map((row) => row.text));
+      }}
+      itemNoun={itemNoun}
+      createItem={() => ({ id: newId("line"), text: "" })}
+      summary={(row) => ({ title: row.text })}
+      removeCopy={removeCopy(itemNoun, from)}
+      renderFields={(row, patch) => (
+        <TextInput
+          value={row.text}
+          onChange={(text) => patch({ text })}
+          placeholder={placeholder}
+          aria-label={itemNoun}
         />
-      </div>
-      <ul className="space-y-2">
-        {images.map((img, index) => {
-          const previous = images;
-          return (
-          <li key={img.id} className="flex items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={img.src} alt="" className="h-12 w-16 object-cover" />
-            <RemoveButton
-              title="Remove this image?"
-              description="This removes it from the gallery. You can undo for a few seconds after."
-              toastMessage="Image removed."
-              onRemove={() =>
-                onChange(previous.filter((_, i) => i !== index))
-              }
-            />
-            <button
-              type="button"
-              className="edit-btn text-xs text-muted"
-              disabled={index === 0}
-              onClick={() => {
-                if (index === 0) return;
-                const next = [...images];
-                [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                onChange(next);
-              }}
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              className="edit-btn text-xs text-muted"
-              disabled={index === images.length - 1}
-              onClick={() => {
-                if (index >= images.length - 1) return;
-                const next = [...images];
-                [next[index + 1], next[index]] = [next[index], next[index + 1]];
-                onChange(next);
-              }}
-            >
-              ↓
-            </button>
-          </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function LogosEditor({
-  logos,
-  onChange,
-}: {
-  logos: ClientLogo[];
-  onChange: (logos: ClientLogo[]) => void;
-}) {
-  return (
-    <div>
-      <ImageUploadField
-        label="Add logo"
-        value=""
-        onChange={(url) =>
-          onChange([...logos, { id: `logo-${Date.now()}`, image: url }])
-        }
-      />
-      <ul className="mt-2 space-y-2">
-        {logos.map((logo, index) => {
-          const previous = logos;
-          return (
-          <li key={logo.id} className="flex items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo.image} alt="" className="h-10 w-auto object-contain" />
-            <RemoveButton
-              title="Remove this logo?"
-              description="This removes it from the client marquee. You can undo for a few seconds after."
-              toastMessage="Logo removed."
-              onRemove={() =>
-                onChange(previous.filter((_, i) => i !== index))
-              }
-            />
-          </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function TestimonialsEditor({
-  items,
-  onChange,
-}: {
-  items: TestimonialItem[];
-  onChange: (items: TestimonialItem[]) => void;
-}) {
-  return (
-    <div>
-      <button
-        type="button"
-        className="edit-btn mb-2 text-xs text-accent"
-        onClick={() =>
-          onChange([
-            ...items,
-            {
-              id: `t-${Date.now()}`,
-              quote: "New quote",
-              name: "Name",
-              role: "",
-              company: "",
-            },
-          ])
-        }
-      >
-        Add testimonial
-      </button>
-      <ul className="space-y-3">
-        {items.map((item, index) => {
-          const previous = items;
-          return (
-          <li key={item.id} className="space-y-2 border border-line p-2">
-            <textarea
-              className={inputClass}
-              rows={2}
-              value={item.quote}
-              onChange={(e) =>
-                onChange(
-                  items.map((row, i) =>
-                    i === index ? { ...row, quote: e.target.value } : row,
-                  ),
-                )
-              }
-            />
-            <input
-              className={inputClass}
-              value={item.name}
-              onChange={(e) =>
-                onChange(
-                  items.map((row, i) =>
-                    i === index ? { ...row, name: e.target.value } : row,
-                  ),
-                )
-              }
-            />
-            <input
-              className={inputClass}
-              placeholder="Role"
-              value={item.role || ""}
-              onChange={(e) =>
-                onChange(
-                  items.map((row, i) =>
-                    i === index ? { ...row, role: e.target.value } : row,
-                  ),
-                )
-              }
-            />
-            <input
-              className={inputClass}
-              placeholder="Company"
-              value={item.company || ""}
-              onChange={(e) =>
-                onChange(
-                  items.map((row, i) =>
-                    i === index ? { ...row, company: e.target.value } : row,
-                  ),
-                )
-              }
-            />
-            <ImageUploadField
-              label="Photo (optional)"
-              value={item.photo || ""}
-              onChange={(url) =>
-                onChange(
-                  items.map((row, i) =>
-                    i === index ? { ...row, photo: url } : row,
-                  ),
-                )
-              }
-            />
-            <RemoveButton
-              title="Remove this testimonial?"
-              description="This removes it from the testimonials section. You can undo for a few seconds after."
-              toastMessage="Testimonial removed."
-              onRemove={() =>
-                onChange(previous.filter((_, i) => i !== index))
-              }
-            />
-          </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function RecognitionEditor({
-  items,
-  presentedToLabel,
-  onPresentedToLabel,
-  onChange,
-}: {
-  items: CertificateItem[];
-  presentedToLabel: string;
-  onPresentedToLabel: (value: string) => void;
-  onChange: (items: CertificateItem[]) => void;
-}) {
-  const [selectedId, setSelectedId] = useState<string | null>(
-    items[0]?.id || null,
-  );
-  const selected = items.find((i) => i.id === selectedId);
-
-  return (
-    <div className="space-y-3">
-      <Field label="Presented to label">
-        <input
-          className={inputClass}
-          value={presentedToLabel}
-          onChange={(e) => onPresentedToLabel(e.target.value)}
-        />
-      </Field>
-      <button
-        type="button"
-        className="edit-btn text-xs text-accent"
-        onClick={() => {
-          const id = `cert-${Date.now()}`;
-          onChange([
-            ...items,
-            {
-              id,
-              title: "New certificate",
-              issuer: "",
-              recipient: "",
-              summary: "",
-              highlights: [],
-              image: "/images/certificate-isspl-un-congo.jpg",
-            },
-          ]);
-          setSelectedId(id);
-        }}
-      >
-        Add certificate
-      </button>
-      <ul className="space-y-1">
-        {items.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              className={`edit-btn text-sm ${
-                selectedId === item.id ? "text-accent" : "text-muted"
-              }`}
-              onClick={() => setSelectedId(item.id)}
-            >
-              {item.title}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {selected
-        ? (() => {
-            const previous = items;
-            const removedId = selected.id;
-            return (
-              <div className="space-y-2 border border-line p-2">
-                <input
-                  className={inputClass}
-                  value={selected.title}
-                  onChange={(e) =>
-                    onChange(
-                      items.map((row) =>
-                        row.id === selected.id
-                          ? { ...row, title: e.target.value }
-                          : row,
-                      ),
-                    )
-                  }
-                />
-                <input
-                  className={inputClass}
-                  placeholder="Issuer"
-                  value={selected.issuer}
-                  onChange={(e) =>
-                    onChange(
-                      items.map((row) =>
-                        row.id === selected.id
-                          ? { ...row, issuer: e.target.value }
-                          : row,
-                      ),
-                    )
-                  }
-                />
-                <input
-                  className={inputClass}
-                  placeholder="Recipient"
-                  value={selected.recipient}
-                  onChange={(e) =>
-                    onChange(
-                      items.map((row) =>
-                        row.id === selected.id
-                          ? { ...row, recipient: e.target.value }
-                          : row,
-                      ),
-                    )
-                  }
-                />
-                <ImageUploadField
-                  label="Certificate image"
-                  value={selected.image}
-                  onChange={(url) =>
-                    onChange(
-                      items.map((row) =>
-                        row.id === selected.id ? { ...row, image: url } : row,
-                      ),
-                    )
-                  }
-                />
-                <RemoveButton
-                  title="Remove this certificate?"
-                  description="This removes it from recognition. You can undo for a few seconds after."
-                  toastMessage="Certificate removed."
-                  onRemove={() => {
-                    onChange(previous.filter((row) => row.id !== removedId));
-                    setSelectedId(null);
-                  }}
-                  afterUndo={() => setSelectedId(removedId)}
-                />
-              </div>
-            );
-          })()
-        : null}
-    </div>
-  );
-}
-
-function TeamEditor({
-  members,
-  onChange,
-}: {
-  members: TeamMember[];
-  onChange: (members: TeamMember[]) => void;
-}) {
-  return (
-    <div>
-      <button
-        type="button"
-        className="edit-btn mb-2 text-xs text-accent"
-        onClick={() =>
-          onChange([
-            ...members,
-            {
-              id: `m-${Date.now()}`,
-              name: "New member",
-              role: "Role",
-              bio: "",
-            },
-          ])
-        }
-      >
-        Add member
-      </button>
-      <ul className="space-y-2">
-        {members.map((member, index) => {
-          const previous = members;
-          return (
-          <li key={member.id} className="space-y-2 border border-line p-2">
-            <input
-              className={inputClass}
-              value={member.name}
-              onChange={(e) =>
-                onChange(
-                  members.map((row, i) =>
-                    i === index ? { ...row, name: e.target.value } : row,
-                  ),
-                )
-              }
-            />
-            <input
-              className={inputClass}
-              value={member.role}
-              onChange={(e) =>
-                onChange(
-                  members.map((row, i) =>
-                    i === index ? { ...row, role: e.target.value } : row,
-                  ),
-                )
-              }
-            />
-            <ImageUploadField
-              label="Photo"
-              value={member.photo || ""}
-              onChange={(url) =>
-                onChange(
-                  members.map((row, i) =>
-                    i === index ? { ...row, photo: url } : row,
-                  ),
-                )
-              }
-            />
-            <RemoveButton
-              title="Remove this team member?"
-              description="This removes them from the team section. You can undo for a few seconds after."
-              toastMessage="Team member removed."
-              onRemove={() =>
-                onChange(previous.filter((_, i) => i !== index))
-              }
-            />
-          </li>
-          );
-        })}
-      </ul>
-    </div>
+      )}
+    />
   );
 }

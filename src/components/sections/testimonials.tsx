@@ -1,3 +1,4 @@
+import { TextBlock } from "@/components/text-block";
 import type { TestimonialsData } from "@/lib/content/types";
 
 export function Testimonials({ content }: { content: TestimonialsData }) {
@@ -12,7 +13,7 @@ export function Testimonials({ content }: { content: TestimonialsData }) {
             {content.title}
           </h2>
           {content.intro ? (
-            <p className="mt-4 text-muted">{content.intro}</p>
+            <TextBlock text={content.intro} className="mt-4 text-muted" />
           ) : null}
         </div>
         <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -31,7 +32,7 @@ export function Testimonials({ content }: { content: TestimonialsData }) {
                   />
                 </div>
               ) : null}
-              <blockquote className="text-sm italic leading-relaxed text-cream/90">
+              <blockquote className="whitespace-pre-line text-sm italic leading-relaxed text-cream/90">
                 “{item.quote}”
               </blockquote>
               <p className="mt-4 text-sm font-semibold text-cream">{item.name}</p>
