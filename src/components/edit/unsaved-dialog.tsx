@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { useContainedScroll } from "@/components/edit/use-contained-scroll";
+import { useLayer } from "@/components/edit/use-layer";
 
 type Props = {
   open: boolean;
@@ -21,7 +22,18 @@ export function UnsavedChangesDialog({
   onCancel,
 }: Props) {
   const overlayRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   useContainedScroll(overlayRef, open);
+  useLayer({
+    active: open,
+    onEscape: () => {
+      if (!saving) onCancel();
+    },
+    container: dialogRef,
+    initialFocus: cancelRef,
+    trap: true,
+  });
   if (!open) return null;
 
   return (
@@ -32,7 +44,9 @@ export function UnsavedChangesDialog({
       onClick={saving ? undefined : onCancel}
     >
       <div
-        className="w-full max-w-md border border-line bg-surface p-6 shadow-xl"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-md border border-line bg-surface p-6 shadow-xl outline-none"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="unsaved-title"
@@ -74,6 +88,7 @@ export function UnsavedChangesDialog({
             Discard
           </button>
           <button
+            ref={cancelRef}
             type="button"
             disabled={saving}
             className="edit-btn rounded-sm border border-line px-4 py-2 text-sm text-muted disabled:opacity-60"

@@ -16,15 +16,23 @@ export function emptySectionMessage(section: PageSection): string | null {
     case "clientsMarquee":
       return section.data.logos.length ? null : "No logos yet, click to add.";
     case "testimonials":
-      return section.data.items.length ? null : "No testimonials yet, click to add.";
+      return section.data.items.length
+        ? null
+        : "No testimonials yet, click to add.";
     case "team":
-      return section.data.members.length ? null : "No team members yet, click to add.";
+      return section.data.members.length
+        ? null
+        : "No team members yet, click to add.";
     case "recognition":
-      return section.data.items.length ? null : "No certificates yet, click to add.";
+      return section.data.items.length
+        ? null
+        : "No certificates yet, click to add.";
     case "stats":
       return section.data.items.length ? null : "No numbers yet, click to add.";
     case "projects":
-      return section.data.items.length ? null : "No projects yet, click to add.";
+      return section.data.items.length
+        ? null
+        : "No projects yet, click to add.";
     default:
       return null;
   }
@@ -39,7 +47,13 @@ export function sectionSummary(section: PageSection): string {
   return "";
 }
 
-export function EmptySectionCard({ section, message }: { section: PageSection; message: string }) {
+export function EmptySectionCard({
+  section,
+  message,
+}: {
+  section: PageSection;
+  message: string;
+}) {
   const title = sectionSummary(section);
   return (
     <div className="section-pad">
@@ -48,7 +62,8 @@ export function EmptySectionCard({ section, message }: { section: PageSection; m
         {title ? <p className="text-lg text-cream">{title}</p> : null}
         <p className="text-sm font-semibold text-accent">{message}</p>
         <p className="text-xs text-muted">
-          Only you can see this card. The section stays off the live site until you add something.
+          Only you can see this card. The section stays off the live site until
+          you add something.
         </p>
       </div>
     </div>
@@ -58,7 +73,12 @@ export function EmptySectionCard({ section, message }: { section: PageSection; m
 function GripIcon() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4">
-      <path d="M3 4h10M3 8h10M3 12h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path
+        d="M3 4h10M3 8h10M3 12h10"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -78,7 +98,10 @@ function TrashIcon() {
   );
 }
 
-export function DragHandle({ label, ...props }: DragHandleProps & { label: string }) {
+export function DragHandle({
+  label,
+  ...props
+}: DragHandleProps & { label: string }) {
   return (
     <button
       type="button"
@@ -94,16 +117,60 @@ export function DragHandle({ label, ...props }: DragHandleProps & { label: strin
 }
 
 /** Name, hide and delete controls pinned to the top-right corner of a section. */
+function EditButton({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className="edit-btn h-8 rounded-sm bg-accent px-3 text-xs font-semibold text-background"
+      onClick={onClick}
+    >
+      Edit
+    </button>
+  );
+}
+
+/** Name tag with an Edit button for the header and footer, which have no other controls. */
+export function FrameToolbar({
+  name,
+  onEdit,
+  className,
+}: {
+  name: string;
+  onEdit: () => void;
+  className: string;
+}) {
+  return (
+    <div
+      className={`absolute z-20 flex items-center gap-1 rounded-sm border border-line bg-background/95 p-1 shadow-lg backdrop-blur ${className}`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <span className="px-2 text-xs font-semibold uppercase tracking-wide text-accent">
+        {name}
+      </span>
+      <EditButton label={`Edit the ${name.toLowerCase()}`} onClick={onEdit} />
+    </div>
+  );
+}
+
 export function SectionToolbar({
   section,
   handle,
   onToggleEnabled,
   onDelete,
+  onEdit,
 }: {
   section: PageSection;
   handle?: DragHandleProps;
   onToggleEnabled: () => void;
   onDelete?: () => void;
+  onEdit: () => void;
 }) {
   const name = sectionName(section.type);
   return (
@@ -111,8 +178,13 @@ export function SectionToolbar({
       className="absolute right-3 top-3 z-20 flex items-center gap-1 rounded-sm border border-line bg-background/95 p-1 shadow-lg backdrop-blur"
       onClick={(e) => e.stopPropagation()}
     >
-      {handle ? <DragHandle label={`Drag to move the ${name} section`} {...handle} /> : null}
-      <span className="px-2 text-xs font-semibold uppercase tracking-wide text-accent">{name}</span>
+      {handle ? (
+        <DragHandle label={`Drag to move the ${name} section`} {...handle} />
+      ) : null}
+      <span className="px-2 text-xs font-semibold uppercase tracking-wide text-accent">
+        {name}
+      </span>
+      <EditButton label={`Edit the ${name} section`} onClick={onEdit} />
       {section.enabled ? null : (
         <span className="rounded-sm border border-accent/50 bg-accent/15 px-2 py-1 text-xs font-semibold text-accent">
           Hidden from website
@@ -164,16 +236,25 @@ export function CompactSectionBar({
       } ${placeholder ? "opacity-30" : ""} ${section.enabled ? "" : "border-dashed"}`}
     >
       {handle ? (
-        <DragHandle label={`Drag to move the ${sectionName(section.type)} section`} {...handle} />
+        <DragHandle
+          label={`Drag to move the ${sectionName(section.type)} section`}
+          {...handle}
+        />
       ) : (
         <span className="h-8 w-8 shrink-0" />
       )}
       <span className="text-xs font-semibold uppercase tracking-wide text-accent">
         {sectionName(section.type)}
       </span>
-      {summary ? <span className="min-w-0 truncate text-sm text-cream">{summary}</span> : null}
+      {summary ? (
+        <span className="min-w-0 truncate text-sm text-cream">{summary}</span>
+      ) : null}
       <span className="ml-auto shrink-0 text-xs text-muted">
-        {pinned ? "Stays at the top" : section.enabled ? "" : "Hidden from website"}
+        {pinned
+          ? "Stays at the top"
+          : section.enabled
+            ? ""
+            : "Hidden from website"}
       </span>
     </div>
   );

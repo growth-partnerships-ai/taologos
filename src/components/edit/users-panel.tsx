@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useContainedScroll } from "@/components/edit/use-contained-scroll";
 import { useEditActions } from "@/components/edit/edit-actions";
+import { useLayer } from "@/components/edit/use-layer";
 
 type CmsUserRow = {
   id: string;
@@ -19,7 +20,9 @@ export function UsersPanel({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   useContainedScroll(overlayRef);
+  useLayer({ active: true, onEscape: onClose, container: panelRef, trap: true });
 
   async function load() {
     const res = await fetch("/api/edit/users");
@@ -109,7 +112,14 @@ export function UsersPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <div ref={overlayRef} className="fixed inset-0 z-[70] flex justify-end bg-black/50">
-      <aside className="h-full w-full max-w-md overflow-y-auto overscroll-contain border-l border-line bg-surface p-5">
+      <aside
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Users"
+        className="h-full w-full max-w-md overflow-y-auto overscroll-contain border-l border-line bg-surface p-5 outline-none"
+      >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-[family-name:var(--font-display)] text-2xl text-cream">
             Users

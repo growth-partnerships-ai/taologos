@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
+import { useLayer } from "@/components/edit/use-layer";
 import { useContainedScroll } from "@/components/edit/use-contained-scroll";
 import { applyUndo, planUndo } from "@/lib/content/undo";
 
@@ -308,14 +309,10 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const overlayRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   useContainedScroll(overlayRef);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+  useLayer({ active: true, onEscape: onCancel, container: dialogRef, initialFocus: cancelRef, trap: true });
 
   return (
     <div
@@ -325,7 +322,9 @@ export function ConfirmDialog({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md border border-line bg-surface p-6 shadow-xl"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-md border border-line bg-surface p-6 shadow-xl outline-none"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="edit-confirm-title"
@@ -354,6 +353,7 @@ export function ConfirmDialog({
             {confirmLabel}
           </button>
           <button
+            ref={cancelRef}
             type="button"
             className="edit-btn rounded-sm border border-line px-4 py-2 text-sm text-cream"
             onClick={onCancel}

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useContainedScroll } from "@/components/edit/use-contained-scroll";
+import { useLayer } from "@/components/edit/use-layer";
 
 type Props = {
   open: boolean;
@@ -30,16 +31,18 @@ export function ConflictDialog({
   onCancel,
 }: Props) {
   const overlayRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   useContainedScroll(overlayRef, open);
-
-  useEffect(() => {
-    if (!open || busy) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, busy, onCancel]);
+  useLayer({
+    active: open,
+    onEscape: () => {
+      if (!busy) onCancel();
+    },
+    container: dialogRef,
+    initialFocus: cancelRef,
+    trap: true,
+  });
 
   if (!open) return null;
   const who = updatedBy ? `Someone else (${updatedBy})` : "Someone else";
@@ -53,7 +56,9 @@ export function ConflictDialog({
       onClick={busy ? undefined : onCancel}
     >
       <div
-        className="w-full max-w-md border border-line bg-surface p-6 shadow-xl"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-md border border-line bg-surface p-6 shadow-xl outline-none"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="conflict-title"
@@ -66,16 +71,19 @@ export function ConflictDialog({
         >
           The site was changed by someone else
         </h2>
-        <div id="conflict-desc" className="mt-3 space-y-3 text-sm leading-relaxed text-muted">
+        <div
+          id="conflict-desc"
+          className="mt-3 space-y-3 text-sm leading-relaxed text-muted"
+        >
           <p>
             {who} saved changes after you opened the editor
             {when ? ` (${when})` : ""}.
           </p>
           <p>
-            <strong className="text-cream">Load their version</strong> drops your
-            unsaved edits and shows what&apos;s live now.{" "}
-            <strong className="text-cream">Save mine anyway</strong> replaces their
-            changes with yours.
+            <strong className="text-cream">Load their version</strong> drops
+            your unsaved edits and shows what&apos;s live now.{" "}
+            <strong className="text-cream">Save mine anyway</strong> replaces
+            their changes with yours.
           </p>
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
@@ -96,6 +104,7 @@ export function ConflictDialog({
             {busy ? "Saving…" : "Save mine anyway"}
           </button>
           <button
+            ref={cancelRef}
             type="button"
             disabled={busy}
             className="edit-btn rounded-sm border border-line px-4 py-2 text-sm text-muted disabled:opacity-60"

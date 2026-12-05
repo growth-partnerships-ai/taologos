@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayer } from "@/components/edit/use-layer";
 import { SectionSilhouette } from "@/components/edit/section-silhouette";
 import { SECTION_TEMPLATES, type SectionType } from "@/lib/content/sections";
 import type { PageSection } from "@/lib/content/types";
@@ -15,7 +16,13 @@ type Props = {
   boundaryRef: RefObject<HTMLElement | null>;
 };
 
-export function TemplatePopover({ positionLabel, sections, onPick, onClose, boundaryRef }: Props) {
+export function TemplatePopover({
+  positionLabel,
+  sections,
+  onPick,
+  onClose,
+  boundaryRef,
+}: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   useLayoutEffect(() => {
@@ -25,24 +32,20 @@ export function TemplatePopover({ positionLabel, sections, onPick, onClose, boun
   useEffect(() => {
     const root = rootRef.current;
     root?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    root?.querySelector<HTMLButtonElement>("button[data-template]:not(:disabled)")?.focus({ preventScroll: true });
+    root
+      ?.querySelector<HTMLButtonElement>("button[data-template]:not(:disabled)")
+      ?.focus({ preventScroll: true });
 
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        onCloseRef.current();
-      }
-    };
     const onPointerDown = (event: PointerEvent) => {
-      if (!boundaryRef.current?.contains(event.target as Node)) onCloseRef.current();
+      if (!boundaryRef.current?.contains(event.target as Node))
+        onCloseRef.current();
     };
-    window.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointerDown, true);
     return () => {
-      window.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointerDown, true);
     };
   }, [boundaryRef]);
+  useLayer({ active: true, onEscape: onClose, container: rootRef });
 
   return (
     <div
@@ -80,7 +83,9 @@ export function TemplatePopover({ positionLabel, sections, onPick, onClose, boun
               >
                 <SectionSilhouette type={template.type} />
                 <span>
-                  <span className="block text-sm font-semibold text-cream">{template.name}</span>
+                  <span className="block text-sm font-semibold text-cream">
+                    {template.name}
+                  </span>
                   <span className="mt-0.5 block text-xs leading-snug text-muted">
                     {template.description}
                   </span>

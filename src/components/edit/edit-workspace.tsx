@@ -58,6 +58,7 @@ import {
   CompactSectionBar,
   EmptySectionCard,
   SectionToolbar,
+  FrameToolbar,
   emptySectionMessage,
   type DragHandleProps,
 } from "@/components/edit/section-frame";
@@ -765,14 +766,21 @@ function EditWorkspaceInner({
           }`}
           onClick={() => setSelection({ kind: "header" })}
         >
-          <SiteHeader
-            brandName={content.brand.name}
-            brandSubtitle={content.brand.subtitle}
-            logo={content.brand.logo}
-            nav={{ ...content.nav, links: visibleNavLinks(content.nav.links) }}
-            a11y={content.a11y}
-            embedded
+          <FrameToolbar
+            name="Header"
+            className="left-3 top-full mt-2"
+            onEdit={() => setSelection({ kind: "header" })}
           />
+          <div className="pointer-events-none" inert>
+            <SiteHeader
+              brandName={content.brand.name}
+              brandSubtitle={content.brand.subtitle}
+              logo={content.brand.logo}
+              nav={{ ...content.nav, links: visibleNavLinks(content.nav.links) }}
+              a11y={content.a11y}
+              embedded
+            />
+          </div>
         </div>
 
         <main>
@@ -833,8 +841,10 @@ function EditWorkspaceInner({
                             handle={handle}
                             onToggleEnabled={() => updateSection({ ...section, enabled: !section.enabled })}
                             onDelete={section.type === "hero" ? undefined : () => void deleteSection(section)}
+                            onEdit={() => selectSection(section.key)}
                           />
                           <div
+                            inert={section.type !== "projects"}
                             className={`${section.type === "projects" ? "" : "pointer-events-none"} ${
                               section.enabled ? "" : "opacity-40 saturate-50"
                             }`}
@@ -915,17 +925,25 @@ function EditWorkspaceInner({
           }`}
           onClick={() => setSelection({ kind: "footer" })}
         >
-          <SiteFooter
-            note={content.footer.note}
-            tagline={content.brand.tagline}
-            legalName={content.brand.legalName}
+          <FrameToolbar
+            name="Footer"
+            className="right-3 top-3"
+            onEdit={() => setSelection({ kind: "footer" })}
           />
+          <div inert>
+            <SiteFooter
+              note={content.footer.note}
+              tagline={content.brand.tagline}
+              legalName={content.brand.legalName}
+            />
+          </div>
         </div>
       </div>
 
       <EditSidePanel
         open={panelOpen}
         title={panelTitle}
+        focusKey={selection?.kind === "section" ? selection.key : selection?.kind}
         onClose={() => setSelection(null)}
         footer={
           <button
