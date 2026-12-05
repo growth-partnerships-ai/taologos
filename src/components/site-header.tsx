@@ -27,6 +27,9 @@ export function SiteHeader({
   const logoSrc = resolveBrandLogo(logo);
   const lightLogoSrc = lightThemeLogo(logoSrc);
   const showCta = Boolean(nav.ctaLabel?.trim());
+  const links = showCta
+    ? nav.links.filter((link) => link.href !== nav.ctaHref)
+    : nav.links;
 
   useEffect(() => {
     if (embedded) return;
@@ -83,7 +86,7 @@ export function SiteHeader({
             className="flex items-center gap-7"
             aria-label={a11y.primaryNavLabel}
           >
-            {nav.links.map((link) => (
+            {links.map((link) => (
               <a
                 key={link.id}
                 {...linkProps(link.href)}
@@ -125,9 +128,7 @@ export function SiteHeader({
           className="border-t border-line bg-background px-5 py-4 md:hidden"
         >
           <ul className="space-y-3">
-            {nav.links
-              .filter((link) => !showCta || link.href !== nav.ctaHref)
-              .map((link) => (
+            {links.map((link) => (
               <li key={link.id}>
                 <a
                   {...linkProps(link.href)}
