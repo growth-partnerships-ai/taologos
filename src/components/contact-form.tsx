@@ -62,7 +62,7 @@ export function ContactForm({
   }
 
   const fieldClass =
-    "mt-2 w-full border border-line bg-surface-2 px-3 py-3 text-cream outline-none transition placeholder:text-muted/60 focus:border-accent";
+    "mt-2 w-full border border-line-input bg-surface-2 px-3 py-3 text-cream outline-none transition placeholder:text-muted/60 focus:border-accent";
 
   return (
     <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
@@ -72,13 +72,13 @@ export function ContactForm({
             const href = contactHref(entry);
             return (
               <li key={entry.id}>
-                <p className="text-xs uppercase tracking-[0.16em] text-accent">
+                <p className="text-xs uppercase tracking-[0.16em] text-accent-ink">
                   {entry.label}
                 </p>
                 {href ? (
                   <a
                     href={href}
-                    className="mt-1 block text-lg text-cream transition hover:text-accent"
+                    className="mt-1 block text-lg text-cream transition hover:text-accent-ink"
                   >
                     {entry.value}
                   </a>
@@ -141,7 +141,7 @@ export function ContactForm({
         <button
           type="submit"
           disabled={status === "loading"}
-          className="rounded-sm bg-accent px-6 py-3 text-sm font-semibold text-background transition hover:bg-accent-deep disabled:opacity-60"
+          className="rounded-sm bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-deep disabled:opacity-60"
         >
           {status === "loading"
             ? FORM_MESSAGES.sending
@@ -150,7 +150,7 @@ export function ContactForm({
         {message ? (
           <p
             className={`text-sm ${
-              status === "error" ? "text-red-300" : "text-cream"
+              status === "error" ? "text-danger" : "text-cream"
             }`}
             role="status"
           >

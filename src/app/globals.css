@@ -1,15 +1,73 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Theme colors. Light is the default; the inline script in the root layout
+ * sets data-theme="dark" on <html> before first paint for visitors who chose it.
+ * "cream" is the strongest text color (headings) and "accent-ink" is the
+ * orange used for text, which needs to be deeper than the fill orange on white.
+ */
 :root {
+  color-scheme: light;
+  --background: #f8f7f4;
+  --foreground: #1d232c;
+  --muted: #5b6472;
+  --accent: #f07818;
+  --accent-deep: #d9670f;
+  --accent-ink: #a34b0a;
+  --on-accent: #070b12;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --line: rgba(15, 20, 27, 0.12);
+  --line-input: rgba(15, 20, 27, 0.24);
+  --cream: #0f141b;
+  --paper: #ffffff;
+  --danger: #b91c1c;
+  --danger-strong: #991b1b;
+  --danger-base: #dc2626;
+  --danger-surface: #fdecec;
+  --success: #047857;
+  --success-base: #059669;
+  --warning: #92400e;
+  --warning-base: #d97706;
+  --scrim: rgba(15, 20, 27, 0.42);
+  --panel-shadow: -24px 0 48px -16px rgba(15, 20, 27, 0.22);
+  --lift-shadow: 0 18px 38px rgba(15, 20, 27, 0.18);
+  --stripe: rgba(15, 20, 27, 0.035);
+  --silhouette-block: #d5d9df;
+  --silhouette-line: #bfc5ce;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
   --background: #070b12;
   --foreground: #f4f1ea;
   --muted: #9aa3b2;
   --accent: #f07818;
   --accent-deep: #c45a0a;
+  --accent-ink: #f07818;
+  --on-accent: #070b12;
   --surface: #101826;
   --surface-2: #162033;
   --line: rgba(244, 241, 234, 0.12);
+  --line-input: rgba(244, 241, 234, 0.12);
   --cream: #efe8dc;
+  --paper: #efe8dc;
+  --danger: #fca5a5;
+  --danger-strong: #fecaca;
+  --danger-base: #ef4444;
+  --danger-surface: #2a1214;
+  --success: #6ee7b7;
+  --success-base: #10b981;
+  --warning: #fcd34d;
+  --warning-base: #f59e0b;
+  --scrim: rgba(0, 0, 0, 0.65);
+  --panel-shadow: -36px 0 48px -16px rgba(0, 0, 0, 0.75);
+  --lift-shadow: 0 18px 38px rgba(0, 0, 0, 0.55);
+  --stripe: rgba(255, 255, 255, 0.025);
+  --silhouette-block: #2a3442;
+  --silhouette-line: #3b4757;
 }
 
 @theme inline {
@@ -18,10 +76,25 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-deep: var(--accent-deep);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
+  --color-line-input: var(--line-input);
   --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-base: var(--danger-base);
+  --color-danger-surface: var(--danger-surface);
+  --color-success: var(--success);
+  --color-success-base: var(--success-base);
+  --color-warning: var(--warning);
+  --color-warning-base: var(--warning-base);
+  --color-scrim: var(--scrim);
+  --color-silhouette-block: var(--silhouette-block);
+  --color-silhouette-line: var(--silhouette-line);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
 }
@@ -87,7 +160,7 @@ button.rounded-sm:hover:not(:disabled) {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.75rem;
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 
@@ -133,8 +206,9 @@ button.rounded-sm:hover:not(:disabled) {
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 3px;
 }
 
@@ -173,15 +247,15 @@ textarea:focus-visible {
 
 .edit-btn-danger:hover:not(:disabled) {
   box-shadow:
-    0 0 0 1px rgba(248, 113, 113, 0.55),
-    0 0 14px rgba(248, 113, 113, 0.22);
+    0 0 0 1px color-mix(in oklab, var(--danger-base) 55%, transparent),
+    0 0 14px color-mix(in oklab, var(--danger-base) 22%, transparent);
 }
 
 .edit-btn-danger-solid {
   cursor: pointer;
-  border: 1px solid rgba(248, 113, 113, 0.55);
-  background: rgba(185, 28, 28, 0.18);
-  color: #fecaca;
+  border: 1px solid color-mix(in oklab, var(--danger-base) 55%, transparent);
+  background: color-mix(in oklab, var(--danger-base) 14%, transparent);
+  color: var(--danger-strong);
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -189,9 +263,9 @@ textarea:focus-visible {
 }
 
 .edit-btn-danger-solid:hover:not(:disabled) {
-  background: rgba(185, 28, 28, 0.32);
-  border-color: rgba(248, 113, 113, 0.85);
-  box-shadow: 0 0 16px rgba(248, 113, 113, 0.25);
+  background: color-mix(in oklab, var(--danger-base) 26%, transparent);
+  border-color: color-mix(in oklab, var(--danger-base) 85%, transparent);
+  box-shadow: 0 0 16px color-mix(in oklab, var(--danger-base) 25%, transparent);
 }
 
 .edit-shell button.drag-handle:not(:disabled) {
@@ -213,27 +287,47 @@ body.is-dragging {
   cursor: grabbing;
   transform: scale(1.03) rotate(-0.6deg);
   box-shadow:
-    0 18px 38px rgba(0, 0, 0, 0.55),
+    var(--lift-shadow),
     0 0 0 1px var(--accent),
     0 0 22px rgba(240, 120, 24, 0.3);
 }
 
 .group-apartment {
+  --group-tint: #fff4ea;
+  --group-accent: #a3500c;
+}
+
+.group-residential {
+  --group-tint: #eef5ef;
+  --group-accent: #6e5410;
+}
+
+.group-interior {
+  --group-tint: #f7f0e8;
+  --group-accent: #7a5634;
+}
+
+.group-institutional {
+  --group-tint: #edf3fb;
+  --group-accent: #1f5fae;
+}
+
+[data-theme="dark"] .group-apartment {
   --group-tint: #1b2435;
   --group-accent: #f07818;
 }
 
-.group-residential {
+[data-theme="dark"] .group-residential {
   --group-tint: #14261c;
   --group-accent: #d8b36a;
 }
 
-.group-interior {
+[data-theme="dark"] .group-interior {
   --group-tint: #241910;
   --group-accent: #e8d5bf;
 }
 
-.group-institutional {
+[data-theme="dark"] .group-institutional {
   --group-tint: #121a2b;
   --group-accent: #7eb6ff;
 }
@@ -295,6 +389,6 @@ body.is-dragging {
   clip: auto;
   white-space: normal;
   background: var(--accent);
-  color: var(--background);
+  color: var(--on-accent);
   padding: 0.5rem 0.75rem;
 }

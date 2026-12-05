@@ -130,7 +130,7 @@ export function ChangePasswordForm({ email, forced, onSuccess }: Props) {
         describedBy={mismatch ? mismatchId : undefined}
         after={
           mismatch ? (
-            <p id={mismatchId} className="mt-2 text-xs text-red-300">
+            <p id={mismatchId} className="mt-2 text-xs text-danger">
               {MESSAGES.mismatch}
             </p>
           ) : null
@@ -139,14 +139,14 @@ export function ChangePasswordForm({ email, forced, onSuccess }: Props) {
       <p
         id={errorId}
         role="alert"
-        className={error ? "text-sm text-red-300" : "sr-only"}
+        className={error ? "text-sm text-danger" : "sr-only"}
       >
         {error}
       </p>
       <button
         type="submit"
         disabled={loading}
-        className="edit-btn w-full rounded-sm bg-accent px-4 py-3 text-sm font-semibold text-background hover:bg-accent-deep disabled:opacity-60"
+        className="edit-btn w-full rounded-sm bg-accent px-4 py-3 text-sm font-semibold text-on-accent hover:bg-accent-deep disabled:opacity-60"
       >
         {loading ? "Saving…" : "Save new password"}
       </button>

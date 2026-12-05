@@ -43,13 +43,13 @@ export function Hero({
         <div className="reveal mt-10 flex flex-wrap gap-3">
           <a
             {...linkProps(content.primaryCtaHref)}
-            className="rounded-sm bg-accent px-6 py-3 text-sm font-semibold text-background transition hover:bg-accent-deep"
+            className="rounded-sm bg-accent px-6 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-deep"
           >
             {content.primaryCtaLabel}
           </a>
           <a
             {...linkProps(content.secondaryCtaHref)}
-            className="rounded-sm border border-line px-6 py-3 text-sm font-semibold text-foreground transition hover:border-accent hover:text-accent"
+            className="rounded-sm border border-line px-6 py-3 text-sm font-semibold text-foreground transition hover:border-accent hover:text-accent-ink"
           >
             {content.secondaryCtaLabel}
           </a>

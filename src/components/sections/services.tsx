@@ -28,7 +28,7 @@ export function Services({ content }: { content: ServicesData }) {
               key={service.id}
               className="border border-line bg-background/80 p-8 backdrop-blur-sm transition hover:border-accent"
             >
-              <h3 className="font-[family-name:var(--font-display)] text-3xl text-accent">
+              <h3 className="font-[family-name:var(--font-display)] text-3xl text-accent-ink">
                 {service.title}
               </h3>
               <TextBlock

@@ -38,7 +38,7 @@ export function Team({ content }: { content: TeamData }) {
                 ) : (
                   <div
                     aria-hidden="true"
-                    className="flex h-full w-full items-center justify-center font-[family-name:var(--font-display)] text-6xl text-accent/60"
+                    className="flex h-full w-full items-center justify-center font-[family-name:var(--font-display)] text-6xl text-accent-ink/80"
                   >
                     {initials(member.name)}
                   </div>
@@ -48,7 +48,7 @@ export function Team({ content }: { content: TeamData }) {
                 <h3 className="font-[family-name:var(--font-display)] text-2xl text-cream">
                   {member.name}
                 </h3>
-                <p className="mt-1 text-sm uppercase tracking-[0.14em] text-accent">
+                <p className="mt-1 text-sm uppercase tracking-[0.14em] text-accent-ink">
                   {member.role}
                 </p>
                 {member.bio ? (

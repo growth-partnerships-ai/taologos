@@ -223,9 +223,9 @@ export function EditActionsProvider({ children }: { children: ReactNode }) {
           data-edit-notice={notice.tone}
           className={`pointer-events-auto flex w-full max-w-lg items-center gap-3 border px-4 py-3 shadow-xl ${
             notice.tone === "error"
-              ? "border-red-400/60 bg-[#2a1214] text-red-100"
+              ? "border-danger-base/60 bg-danger-surface text-danger-strong"
               : notice.tone === "success"
-                ? "border-emerald-400/50 bg-surface text-cream"
+                ? "border-success-base/50 bg-surface text-cream"
                 : "border-line bg-surface text-cream"
           }`}
           role={notice.tone === "error" ? "alert" : "status"}
@@ -235,10 +235,10 @@ export function EditActionsProvider({ children }: { children: ReactNode }) {
             aria-hidden="true"
             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
               notice.tone === "error"
-                ? "bg-red-500/80 text-white"
+                ? "bg-danger-base/80 text-white"
                 : notice.tone === "success"
-                  ? "bg-emerald-500/80 text-background"
-                  : "bg-accent/80 text-background"
+                  ? "bg-success-base/80 text-on-accent"
+                  : "bg-accent/80 text-on-accent"
             }`}
           >
             {notice.tone === "error" ? "!" : notice.tone === "success" ? "✓" : "i"}
@@ -268,7 +268,7 @@ export function EditActionsProvider({ children }: { children: ReactNode }) {
             </div>
             <button
               type="button"
-              className="edit-btn shrink-0 rounded-sm bg-accent px-3 py-1.5 text-xs font-semibold text-background"
+              className="edit-btn shrink-0 rounded-sm bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent"
               onClick={() => {
                 toast.onUndo();
                 dismissToast();
@@ -317,7 +317,7 @@ export function ConfirmDialog({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-black/65 px-4"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-scrim px-4"
       role="presentation"
       onClick={onCancel}
     >
@@ -345,8 +345,8 @@ export function ConfirmDialog({
             type="button"
             className={`edit-btn rounded-sm px-4 py-2 text-sm font-semibold ${
               danger
-                ? "border border-red-400/50 bg-red-500/15 text-red-200 hover:bg-red-500/25"
-                : "bg-accent text-background"
+                ? "border border-danger-base/50 bg-danger-base/15 text-danger-strong hover:bg-danger-base/25"
+                : "bg-accent text-on-accent"
             }`}
             onClick={onConfirm}
           >
@@ -375,7 +375,7 @@ export function RemoveButton({
   onRemove,
   afterUndo,
   children = "Remove",
-  className = "edit-btn edit-btn-danger text-xs text-red-300",
+  className = "edit-btn edit-btn-danger text-xs text-danger",
   ariaLabel,
 }: {
   title: string;

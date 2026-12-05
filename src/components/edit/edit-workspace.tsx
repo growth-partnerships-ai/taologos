@@ -72,6 +72,7 @@ import type {
 import { UnsavedChangesDialog } from "@/components/edit/unsaved-dialog";
 import { UsersPanel } from "@/components/edit/users-panel";
 import { roleLabel } from "@/lib/edit-auth-public";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { newSectionAnchor } from "@/lib/content/anchors";
 import { normalizeSiteProjectOrder } from "@/lib/content/projects";
 import { visibleNavLinks, visibleSection } from "@/lib/content/visible";
@@ -589,7 +590,7 @@ function EditWorkspaceInner({
             </p>
             <button
               type="button"
-              className="edit-btn rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background"
+              className="edit-btn rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-on-accent"
               onClick={() => void load()}
             >
               Try again
@@ -605,10 +606,10 @@ function EditWorkspaceInner({
   const status = saving
     ? { label: "Saving…", tone: "text-muted", dot: "bg-muted animate-pulse" }
     : saveError
-      ? { label: "Couldn't save", tone: "text-red-300", dot: "bg-red-500" }
+      ? { label: "Couldn't save", tone: "text-danger", dot: "bg-danger-base" }
       : dirty
-        ? { label: "Unsaved changes", tone: "text-accent", dot: "bg-accent" }
-        : { label: "All changes saved", tone: "text-emerald-300", dot: "" };
+        ? { label: "Unsaved changes", tone: "text-accent-ink", dot: "bg-accent" }
+        : { label: "All changes saved", tone: "text-success", dot: "" };
 
   const movableKeys = content.sections.filter((s) => s.type !== "hero").map((s) => s.key);
   const dragActiveSection = dragActiveKey
@@ -705,7 +706,7 @@ function EditWorkspaceInner({
             <button
               type="button"
               disabled={saving || !dirty}
-              className="edit-btn rounded-sm bg-accent px-3 py-2 text-xs font-semibold text-background disabled:opacity-50"
+              className="edit-btn rounded-sm bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-50"
               onClick={() => void saveAll()}
             >
               {saving ? "Saving…" : "Save all"}
@@ -722,6 +723,7 @@ function EditWorkspaceInner({
             >
               Sign out
             </button>
+            <ThemeToggle className="edit-btn h-[34px] w-[34px]" />
           </div>
         </div>
         {draftOffer ? (
@@ -738,7 +740,7 @@ function EditWorkspaceInner({
               <div className="flex gap-2">
                 <button
                   type="button"
-                  className="edit-btn rounded-sm bg-accent px-3 py-2 text-xs font-semibold text-background"
+                  className="edit-btn rounded-sm bg-accent px-3 py-2 text-xs font-semibold text-on-accent"
                   onClick={restoreDraft}
                 >
                   Restore them
@@ -949,7 +951,7 @@ function EditWorkspaceInner({
           <button
             type="button"
             disabled={saving || !dirty}
-            className="edit-btn w-full rounded-sm bg-accent px-3 py-2 text-sm font-semibold text-background disabled:opacity-50"
+            className="edit-btn w-full rounded-sm bg-accent px-3 py-2 text-sm font-semibold text-on-accent disabled:opacity-50"
             onClick={() => void saveAll()}
           >
             {saving ? "Saving…" : "Save all"}

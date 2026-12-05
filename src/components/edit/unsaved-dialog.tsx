@@ -39,7 +39,7 @@ export function UnsavedChangesDialog({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/65 px-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-scrim px-4"
       role="presentation"
       onClick={saving ? undefined : onCancel}
     >
@@ -65,7 +65,7 @@ export function UnsavedChangesDialog({
         {error ? (
           <p
             role="alert"
-            className="mt-4 border border-red-400/50 bg-red-500/10 px-3 py-2 text-sm text-red-200"
+            className="mt-4 border border-danger-base/50 bg-danger-base/10 px-3 py-2 text-sm text-danger-strong"
           >
             {error}
           </p>
@@ -74,7 +74,7 @@ export function UnsavedChangesDialog({
           <button
             type="button"
             disabled={saving}
-            className="edit-btn rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background disabled:opacity-60"
+            className="edit-btn rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-on-accent disabled:opacity-60"
             onClick={onSave}
           >
             {saving ? "Saving…" : error ? "Try again" : "Save"}

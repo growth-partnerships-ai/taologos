@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Manrope, Noto_Sans_Ethiopic } from "next/font/google";
 import { findHeroImage } from "@/lib/content/section-defaults";
 import { getPageContent } from "@/lib/content/get-page-content";
+import { ThemeSync } from "@/components/theme-toggle";
+import { THEME_COLORS, themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
 const display = Barlow_Condensed({
@@ -21,6 +23,10 @@ const ethiopic = Noto_Sans_Ethiopic({
   subsets: ["ethiopic"],
   weight: ["400", "500", "600", "700"],
 });
+
+export const viewport: Viewport = {
+  themeColor: THEME_COLORS.light,
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getPageContent();
@@ -69,8 +75,15 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${display.variable} ${body.variable} ${ethiopic.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-full flex flex-col font-sans">
+        <ThemeSync />
+        {children}
+      </body>
     </html>
   );
 }

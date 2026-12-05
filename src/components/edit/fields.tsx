@@ -7,7 +7,7 @@ import type {
 } from "react";
 
 export const inputClass =
-  "w-full border border-line bg-background px-3 py-2 text-sm text-cream outline-none placeholder:text-muted/50 focus:border-accent";
+  "w-full border border-line-input bg-background px-3 py-2 text-sm text-cream outline-none placeholder:text-muted/50 focus:border-accent";
 
 export function Field({
   label,
@@ -27,7 +27,7 @@ export function Field({
       <span className="text-muted">{label}</span>
       <div className="mt-1.5">{children}</div>
       {hint ? (
-        <p className="mt-1 text-xs leading-snug text-muted/80">{hint}</p>
+        <p className="mt-1 text-xs leading-snug text-muted">{hint}</p>
       ) : null}
     </Tag>
   );

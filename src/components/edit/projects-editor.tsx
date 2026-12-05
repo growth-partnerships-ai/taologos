@@ -51,7 +51,7 @@ export type ProjectsSelection = {
 };
 
 const inputClass =
-  "w-full border border-line bg-background px-3 py-2 text-sm text-cream outline-none focus:border-accent";
+  "w-full border border-line-input bg-background px-3 py-2 text-sm text-cream outline-none focus:border-accent";
 
 const CAT = "cat:";
 const PROJ = "proj:";
@@ -69,7 +69,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     <label className="block text-sm">
       <span className="text-muted">{label}</span>
       <div className="mt-1.5">{children}</div>
-      {hint ? <p className="mt-1 text-xs text-muted/80">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
     </label>
   );
 }
@@ -124,7 +124,7 @@ function DragHandle({
       ref={setRef}
       aria-label={label}
       title="Drag to reorder"
-      className="drag-handle flex h-8 w-7 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-accent/10 hover:text-accent"
+      className="drag-handle flex h-8 w-7 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-accent/10 hover:text-accent-ink"
       {...handleProps}
     >
       <GripIcon />
@@ -154,7 +154,7 @@ function ProjectRowBody({ project }: { project: ProjectItem }) {
       <Thumb src={project.image} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="shrink-0 bg-accent/15 px-1.5 py-0.5 font-[family-name:var(--font-display)] text-[10px] text-accent">
+          <span className="shrink-0 bg-accent/15 px-1.5 py-0.5 font-[family-name:var(--font-display)] text-[10px] text-accent-ink">
             {project.number}
           </span>
           <span className="truncate text-sm text-cream">
@@ -308,7 +308,7 @@ function SortableCategory({
           onClick={onEdit}
           aria-pressed={editing}
           className={`edit-btn shrink-0 rounded-sm border px-2 py-1 text-[11px] ${
-            editing ? "border-accent text-accent" : "border-line text-muted"
+            editing ? "border-accent text-accent-ink" : "border-line text-muted"
           }`}
         >
           {editing ? "Done" : "Edit"}
@@ -345,7 +345,7 @@ function SortableCategory({
           <button
             type="button"
             onClick={onAddProject}
-            className="edit-btn mt-2 w-full border border-dashed border-line py-2 text-xs text-accent hover:border-accent"
+            className="edit-btn mt-2 w-full border border-dashed border-line py-2 text-xs text-accent-ink hover:border-accent"
           >
             + Add project
           </button>
@@ -695,7 +695,7 @@ export function ProjectsEditor({
           <button
             type="button"
             onClick={addCategory}
-            className="edit-btn rounded-sm border border-line px-2 py-1 text-xs text-accent"
+            className="edit-btn rounded-sm border border-line px-2 py-1 text-xs text-accent-ink"
           >
             + Add category
           </button>
@@ -776,7 +776,7 @@ export function ProjectsEditor({
                     <button
                       type="button"
                       onClick={() => removeCategory(group)}
-                      className="edit-btn edit-btn-danger text-xs text-red-300"
+                      className="edit-btn edit-btn-danger text-xs text-danger"
                     >
                       Remove category
                     </button>
@@ -797,7 +797,7 @@ export function ProjectsEditor({
         <DragOverlay>
           {activeProject ? (
             <div className="drag-lifted flex items-center gap-1 border border-accent bg-surface pr-3">
-              <span className="flex h-8 w-7 items-center justify-center text-accent">
+              <span className="flex h-8 w-7 items-center justify-center text-accent-ink">
                 <GripIcon />
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-3 py-2">
@@ -806,7 +806,7 @@ export function ProjectsEditor({
             </div>
           ) : activeCategory ? (
             <div className="drag-lifted flex items-center gap-2 border border-accent bg-surface py-2.5 pr-3">
-              <span className="flex h-8 w-7 items-center justify-center text-accent">
+              <span className="flex h-8 w-7 items-center justify-center text-accent-ink">
                 <GripIcon />
               </span>
               <span className="truncate text-sm font-semibold text-cream">
@@ -821,7 +821,7 @@ export function ProjectsEditor({
       </DndContext>
 
       {orphans.length ? (
-        <div className="border border-amber-400/40 p-3 text-xs text-amber-200">
+        <div className="border border-warning-base/40 p-3 text-xs text-warning">
           <p className="font-semibold">Not shown on the website (no category):</p>
           <ul className="mt-2 space-y-1">
             {orphans.map((p) => (
@@ -884,7 +884,7 @@ function ProjectDetail({
       </div>
 
       <div className="border-b border-line pb-3">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-accent">
+        <p className="text-[11px] uppercase tracking-[0.16em] text-accent-ink">
           Project {project.number}
           {group ? ` · ${group.label}` : ""}
         </p>
@@ -958,7 +958,7 @@ function ProjectDetail({
           <button
             type="button"
             onClick={onRemovePhoto}
-            className="edit-btn edit-btn-danger mt-2 text-xs text-red-300"
+            className="edit-btn edit-btn-danger mt-2 text-xs text-danger"
           >
             Remove photo
           </button>

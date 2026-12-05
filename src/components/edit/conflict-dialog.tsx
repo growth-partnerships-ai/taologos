@@ -51,7 +51,7 @@ export function ConflictDialog({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-black/65 px-4"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-scrim px-4"
       role="presentation"
       onClick={busy ? undefined : onCancel}
     >
@@ -90,7 +90,7 @@ export function ConflictDialog({
           <button
             type="button"
             disabled={busy}
-            className="edit-btn rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background disabled:opacity-60"
+            className="edit-btn rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-on-accent disabled:opacity-60"
             onClick={onLoadTheirs}
           >
             Load their version
