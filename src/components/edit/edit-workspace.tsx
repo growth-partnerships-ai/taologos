@@ -59,6 +59,7 @@ import {
   EmptySectionCard,
   SectionToolbar,
   FrameToolbar,
+  TOOLBAR_SIDE,
   emptySectionMessage,
   type DragHandleProps,
 } from "@/components/edit/section-frame";
@@ -639,9 +640,7 @@ function EditWorkspaceInner({
       <EditDesktopWarning />
       <header
         data-edit-topbar
-        className={`sticky top-0 z-50 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:px-6 ${
-          panelOpen ? "md:pr-[424px]" : ""
-        }`}
+        className="sticky top-0 z-50 border-b border-line bg-background/95 px-4 py-3 backdrop-blur md:px-6"
       >
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
           <div>
@@ -758,7 +757,7 @@ function EditWorkspaceInner({
 
 
       <div
-        className={`mx-auto max-w-[1600px] ${panelOpen ? "md:pr-[400px]" : ""}`}
+        className={`mx-auto max-w-[1600px] ${panelOpen ? "xl:pr-[400px]" : ""}`}
       >
         <div
           className={`relative cursor-pointer border border-transparent transition ${
@@ -927,7 +926,7 @@ function EditWorkspaceInner({
         >
           <FrameToolbar
             name="Footer"
-            className="right-3 top-3"
+            className={`top-3 ${TOOLBAR_SIDE}`}
             onEdit={() => setSelection({ kind: "footer" })}
           />
           <div inert>

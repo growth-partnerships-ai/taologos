@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useContainedScroll } from "@/components/edit/use-contained-scroll";
 import { useLayer } from "@/components/edit/use-layer";
 
@@ -26,6 +26,25 @@ export function EditSidePanel({
   const asideRef = useRef<HTMLElement>(null);
   useContainedScroll(asideRef, open);
   useLayer({ active: open, onEscape: onClose, container: asideRef, focusKey });
+
+  // The panel sits below the editor's top bar, whose height changes (e.g. the draft banner).
+  useEffect(() => {
+    if (!open) return;
+    document.body.setAttribute("data-edit-panel-open", "");
+    const bar = document.querySelector<HTMLElement>("[data-edit-topbar]");
+    const sync = () =>
+      document.documentElement.style.setProperty(
+        "--edit-topbar-h",
+        `${bar?.getBoundingClientRect().height ?? 0}px`,
+      );
+    sync();
+    const observer = bar ? new ResizeObserver(sync) : null;
+    if (bar) observer?.observe(bar, { box: "border-box" });
+    return () => {
+      observer?.disconnect();
+      document.body.removeAttribute("data-edit-panel-open");
+    };
+  }, [open]);
   if (!open) return null;
 
   return (
@@ -38,7 +57,7 @@ export function EditSidePanel({
       />
       <aside
         ref={asideRef}
-        className="fixed inset-0 z-50 flex flex-col overflow-hidden border-line bg-surface outline-none md:inset-y-0 md:right-0 md:left-auto md:w-[400px] md:border-l"
+        className="fixed inset-0 z-50 flex flex-col overflow-hidden border-line bg-surface outline-none md:top-[var(--edit-topbar-h,0px)] md:right-0 md:bottom-0 md:left-auto md:w-[400px] md:border-l md:shadow-[-36px_0_48px_-16px_rgba(0,0,0,0.75)] xl:shadow-none"
         role="region"
         aria-label={`Edit ${title}`}
         tabIndex={-1}

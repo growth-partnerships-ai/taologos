@@ -216,7 +216,7 @@ export function EditActionsProvider({ children }: { children: ReactNode }) {
         />
       ) : null}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[90] flex flex-col items-center gap-2 px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[90] flex flex-col items-center gap-2 px-4 md:[body[data-edit-panel-open]_&]:right-[400px]">
       {notice ? (
         <div
           key={notice.id}

@@ -117,6 +117,10 @@ export function DragHandle({
 }
 
 /** Name, hide and delete controls pinned to the top-right corner of a section. */
+/** Toolbars sit top-right, but move left while the side panel covers the right of a narrow screen. */
+export const TOOLBAR_SIDE =
+  "right-3 md:max-xl:[body[data-edit-panel-open]_&]:right-auto md:max-xl:[body[data-edit-panel-open]_&]:left-3";
+
 function EditButton({
   label,
   onClick,
@@ -175,7 +179,7 @@ export function SectionToolbar({
   const name = sectionName(section.type);
   return (
     <div
-      className="absolute right-3 top-3 z-20 flex items-center gap-1 rounded-sm border border-line bg-background/95 p-1 shadow-lg backdrop-blur"
+      className={`absolute top-3 z-20 flex items-center gap-1 rounded-sm border border-line bg-background/95 p-1 shadow-lg backdrop-blur ${TOOLBAR_SIDE}`}
       onClick={(e) => e.stopPropagation()}
     >
       {handle ? (
