@@ -20,7 +20,7 @@ export function Values({ content }: { content: ValuesData }) {
               style={{ animationDelay: `${index * 60}ms` }}
             >
               <span className="font-[family-name:var(--font-display)] text-sm text-accent">
-                0{index + 1}
+                {String(index + 1).padStart(2, "0")}
               </span>
               <h3 className="mt-4 text-xl text-cream">{item.title}</h3>
               <TextBlock

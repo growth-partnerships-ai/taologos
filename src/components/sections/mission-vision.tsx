@@ -9,9 +9,12 @@ export function MissionVision({
   return (
     <section className="section-pad bg-surface">
       <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-2">
-        {[mission, vision].map((block) => (
+        {[
+          { key: "mission", ...mission },
+          { key: "vision", ...vision },
+        ].map((block) => (
           <article
-            key={block.title}
+            key={block.key}
             className="relative overflow-hidden border border-line bg-background/40 p-8 md:p-10"
           >
             <div

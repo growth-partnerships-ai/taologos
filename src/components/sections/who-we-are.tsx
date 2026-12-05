@@ -17,9 +17,9 @@ export function WhoWeAre({ content }: { content: WhoWeAreData }) {
             className="text-lg leading-relaxed text-muted md:text-xl"
           />
           <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-            {content.credentials.map((item) => (
+            {content.credentials.map((item, index) => (
               <li
-                key={item}
+                key={index}
                 className="border-l-2 border-accent bg-surface/60 px-4 py-3 text-sm text-foreground"
               >
                 {item}
