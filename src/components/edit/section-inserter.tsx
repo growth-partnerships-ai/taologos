@@ -41,8 +41,8 @@ export function SectionInserter({ active, positionLabel, sections, onToggle, onC
           onClick={onToggle}
           className={`edit-btn peer relative flex h-8 w-8 items-center justify-center rounded-full border text-lg leading-none transition ${
             active
-              ? "border-accent bg-accent text-background shadow-[0_0_16px_rgba(240,120,24,0.7)]"
-              : "border-line bg-surface text-cream group-hover:border-accent group-hover:text-accent"
+              ? "border-accent bg-accent text-on-accent shadow-[0_0_16px_rgba(240,120,24,0.7)]"
+              : "border-line bg-surface text-cream group-hover:border-accent group-hover:text-accent-ink"
           }`}
         >
           +

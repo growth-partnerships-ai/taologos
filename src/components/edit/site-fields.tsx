@@ -168,7 +168,7 @@ const GOOGLE_DESCRIPTION_LIMIT = 160;
 function LengthGuide({ length, limit }: { length: number; limit: number }) {
   const over = length > limit;
   return (
-    <span className={over ? "text-amber-300" : ""}>
+    <span className={over ? "text-warning" : ""}>
       {length} of about {limit} characters
       {over ? ". Google will cut off the end." : "."}
     </span>
@@ -234,7 +234,7 @@ export function SettingsFields({
         <p className="text-sm text-muted">Preview</p>
         <div
           data-google-preview
-          className="mt-1.5 rounded-md bg-white p-4 font-sans"
+          className="mt-1.5 rounded-md border border-line bg-white p-4 font-sans"
           aria-label="Preview of the Google result"
         >
           <p className="truncate text-xs text-[#4d5156]">{host}</p>
@@ -247,7 +247,7 @@ export function SettingsFields({
               "Description in Google"}
           </p>
         </div>
-        <p className="mt-1 text-xs leading-snug text-muted/80">
+        <p className="mt-1 text-xs leading-snug text-muted">
           Google updates its results on its own schedule, usually within a few
           days of saving.
         </p>

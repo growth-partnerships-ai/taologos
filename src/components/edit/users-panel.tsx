@@ -213,7 +213,7 @@ export function UsersPanel({
     <div
       ref={overlayRef}
       data-testid="users-overlay"
-      className="fixed inset-0 z-[70] flex justify-end bg-black/50"
+      className="fixed inset-0 z-[70] flex justify-end bg-scrim"
       onPointerDown={(e) => {
         pressStartedOutside.current = e.target === e.currentTarget;
       }}
@@ -254,7 +254,7 @@ export function UsersPanel({
           className="mt-6 space-y-3 border border-line p-3"
         >
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-accent">
+            <span className="text-xs uppercase tracking-wide text-accent-ink">
               Add an editor
             </span>
             <input
@@ -265,13 +265,13 @@ export function UsersPanel({
               placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-2 w-full border border-line bg-background px-3 py-2 text-sm"
+              className="mt-2 w-full border border-line-input bg-background px-3 py-2 text-sm"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="edit-btn rounded-sm bg-accent px-3 py-2 text-xs font-semibold text-background disabled:opacity-60"
+            className="edit-btn rounded-sm bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-60"
           >
             Add editor
           </button>
@@ -280,7 +280,7 @@ export function UsersPanel({
         <p
           role="alert"
           data-testid="users-error"
-          className={error ? "mt-4 text-sm text-red-300" : "sr-only"}
+          className={error ? "mt-4 text-sm text-danger" : "sr-only"}
         >
           {error}
         </p>
@@ -298,12 +298,12 @@ export function UsersPanel({
 
         {loadError ? (
           <div className="mt-6 border border-line p-3 text-sm">
-            <p className="text-red-300" data-testid="users-load-error">
+            <p className="text-danger" data-testid="users-load-error">
               {loadError}
             </p>
             <button
               type="button"
-              className="edit-btn mt-3 text-xs font-semibold text-accent"
+              className="edit-btn mt-3 text-xs font-semibold text-accent-ink"
               onClick={reload}
             >
               Try again
@@ -327,7 +327,7 @@ export function UsersPanel({
                 <p className="flex flex-wrap items-center gap-2 text-sm text-cream">
                   <span className="break-all">{row.email}</span>
                   {isYou ? (
-                    <span className="rounded-sm bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold text-accent">
+                    <span className="rounded-sm bg-accent/15 px-1.5 py-0.5 text-[11px] font-semibold text-accent-ink">
                       You
                     </span>
                   ) : null}
@@ -343,7 +343,7 @@ export function UsersPanel({
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
                     <button
                       type="button"
-                      className="edit-btn text-xs text-accent"
+                      className="edit-btn text-xs text-accent-ink"
                       disabled={busy}
                       onClick={() => void resetPassword(row)}
                     >
@@ -359,7 +359,7 @@ export function UsersPanel({
                     </button>
                     <button
                       type="button"
-                      className="edit-btn text-xs text-red-300"
+                      className="edit-btn text-xs text-danger"
                       disabled={busy}
                       onClick={() => void remove(row)}
                     >

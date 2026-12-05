@@ -91,7 +91,7 @@ export function EditLoginForm({ onSuccess }: LoginProps) {
             value={email}
             aria-describedby={error ? errorId : undefined}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-2 w-full border border-line bg-background px-3 py-3 outline-none focus:border-accent"
+            className="mt-2 w-full border border-line-input bg-background px-3 py-3 outline-none focus:border-accent"
           />
         </label>
         <PasswordField
@@ -119,7 +119,7 @@ export function EditLoginForm({ onSuccess }: LoginProps) {
                 Ask the site owner to reset it from the Users window:{" "}
                 <a
                   href={`mailto:${OWNER_CONTACT_EMAIL}?subject=${encodeURIComponent("Please reset my website editor password")}`}
-                  className="text-accent underline underline-offset-4"
+                  className="text-accent-ink underline underline-offset-4"
                 >
                   {OWNER_CONTACT_EMAIL}
                 </a>
@@ -135,14 +135,14 @@ export function EditLoginForm({ onSuccess }: LoginProps) {
         <p
           id={errorId}
           role="alert"
-          className={error ? "text-sm text-red-300" : "sr-only"}
+          className={error ? "text-sm text-danger" : "sr-only"}
         >
           {error}
         </p>
         <button
           type="submit"
           disabled={loading}
-          className="edit-btn w-full rounded-sm bg-accent px-4 py-3 text-sm font-semibold text-background hover:bg-accent-deep disabled:opacity-60"
+          className="edit-btn w-full rounded-sm bg-accent px-4 py-3 text-sm font-semibold text-on-accent hover:bg-accent-deep disabled:opacity-60"
         >
           {loading ? "Signing in…" : "Sign in"}
         </button>

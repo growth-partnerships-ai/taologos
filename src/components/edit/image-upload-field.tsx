@@ -111,7 +111,7 @@ export function ImageUploadField({
             {value && removable ? (
               <button
                 type="button"
-                className="edit-btn rounded-sm border border-red-400/50 px-3 py-1.5 text-xs text-red-300 disabled:opacity-50"
+                className="edit-btn rounded-sm border border-danger-base/50 px-3 py-1.5 text-xs text-danger disabled:opacity-50"
                 onClick={remove}
                 disabled={Boolean(stage)}
               >
@@ -131,12 +131,12 @@ export function ImageUploadField({
           />
         </div>
         {error ? (
-          <p role="alert" className="mt-1.5 text-xs text-red-300">
+          <p role="alert" className="mt-1.5 text-xs text-danger">
             {error}
           </p>
         ) : null}
         {hint ? (
-          <p className="mt-1 text-xs leading-snug text-muted/80">{hint}</p>
+          <p className="mt-1 text-xs leading-snug text-muted">{hint}</p>
         ) : null}
       </div>
       {onAltChange && value ? (
@@ -202,8 +202,8 @@ export function ImageAddButton({
         disabled={Boolean(status)}
         className={`edit-btn w-full rounded-sm border border-dashed px-3 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
           dragging
-            ? "border-accent bg-accent/10 text-accent"
-            : "border-accent/50 text-accent hover:bg-accent/10"
+            ? "border-accent bg-accent/10 text-accent-ink"
+            : "border-accent/50 text-accent-ink hover:bg-accent/10"
         }`}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
@@ -231,13 +231,13 @@ export function ImageAddButton({
           if (files.length) void uploadAll(files);
         }}
       />
-      <p className="mt-1 text-xs text-muted/80">
+      <p className="mt-1 text-xs text-muted">
         You can choose several images at once, or drag them onto the button.
       </p>
       {error ? (
         <p
           role="alert"
-          className="mt-1.5 whitespace-pre-line text-xs text-red-300"
+          className="mt-1.5 whitespace-pre-line text-xs text-danger"
         >
           {error}
         </p>

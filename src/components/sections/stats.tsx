@@ -21,7 +21,7 @@ export function Stats({ content }: { content: StatsData }) {
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {content.items.map((item) => (
             <li key={item.id} className="border border-line bg-background/50 p-6">
-              <p className="font-[family-name:var(--font-display)] text-4xl text-accent md:text-5xl">
+              <p className="font-[family-name:var(--font-display)] text-4xl text-accent-ink md:text-5xl">
                 {item.number}
               </p>
               <p className="mt-3 text-sm uppercase tracking-[0.16em] text-cream">

@@ -37,7 +37,7 @@ export function Testimonials({ content }: { content: TestimonialsData }) {
               </blockquote>
               <p className="mt-4 text-sm font-semibold text-cream">{item.name}</p>
               {(item.role || item.company) && (
-                <p className="mt-1 text-xs uppercase tracking-[0.14em] text-accent">
+                <p className="mt-1 text-xs uppercase tracking-[0.14em] text-accent-ink">
                   {[item.role, item.company].filter(Boolean).join(" · ")}
                 </p>
               )}

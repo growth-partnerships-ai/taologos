@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChangePasswordForm } from "@/components/edit/change-password-form";
 import { EditLoginForm } from "@/components/edit/login-form";
 import { EditWorkspace } from "@/components/edit/edit-workspace";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 type EditUser = {
   email: string;
@@ -61,6 +62,7 @@ export default function EditPage() {
   if (!user) {
     return (
       <main className="flex min-h-screen items-center justify-center px-5 py-16">
+        <ThemeToggle className="fixed right-4 top-4 h-9 w-9" />
         <EditLoginForm onSuccess={(next) => setUser(next)} />
       </main>
     );
@@ -69,6 +71,7 @@ export default function EditPage() {
   if (user.mustChangePassword) {
     return (
       <main className="flex min-h-screen items-center justify-center px-5 py-16">
+        <ThemeToggle className="fixed right-4 top-4 h-9 w-9" />
         <ChangePasswordForm
           email={user.email}
           forced

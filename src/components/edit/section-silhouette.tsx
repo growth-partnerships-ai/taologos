@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { SectionType } from "@/lib/content/sections";
 
-const B = "fill-[#2a3442]";
-const L = "fill-[#3b4757]";
+const B = "fill-silhouette-block";
+const L = "fill-silhouette-line";
 const A = "fill-accent/70";
 
 function Lines({ x, y, widths, gap = 5, h = 2.5 }: { x: number; y: number; widths: number[]; gap?: number; h?: number }) {

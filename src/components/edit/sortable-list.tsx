@@ -77,7 +77,7 @@ function Handle({ label, ...props }: HandleProps & { label: string }) {
       type="button"
       aria-label={label}
       title="Drag to reorder"
-      className="drag-handle edit-btn flex h-8 w-7 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-white/5 hover:text-cream"
+      className="drag-handle edit-btn flex h-8 w-7 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-foreground/5 hover:text-cream"
       {...props}
     >
       <GripIcon />
@@ -120,7 +120,7 @@ function RowSummary({ summary }: { summary: ListSummary }) {
             {summary.title}
           </span>
         ) : (
-          <span className="block truncate text-sm italic text-accent">
+          <span className="block truncate text-sm italic text-accent-ink">
             Not filled in yet
           </span>
         )}
@@ -261,7 +261,7 @@ export function SortableList<T extends { id: string }>({
       <div>
         <p className="text-sm text-muted">{label}</p>
         {hint ? (
-          <p className="mt-0.5 text-xs leading-snug text-muted/80">{hint}</p>
+          <p className="mt-0.5 text-xs leading-snug text-muted">{hint}</p>
         ) : null}
       </div>
       {items.length === 0 ? (
@@ -316,7 +316,7 @@ export function SortableList<T extends { id: string }>({
                           toastMessage={removeCopy.toast}
                           onRemove={removeItem(item.id)}
                           ariaLabel={`Remove ${name}`}
-                          className="edit-btn flex h-9 w-8 shrink-0 items-center justify-center rounded-sm text-red-300 hover:bg-red-500/10"
+                          className="edit-btn flex h-9 w-8 shrink-0 items-center justify-center rounded-sm text-danger hover:bg-danger-base/10"
                         >
                           ✕
                         </RemoveButton>
@@ -387,7 +387,7 @@ export function SortableList<T extends { id: string }>({
         (createItem ? (
           <button
             type="button"
-            className="edit-btn w-full rounded-sm border border-dashed border-accent/50 px-3 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent/10"
+            className="edit-btn w-full rounded-sm border border-dashed border-accent/50 px-3 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent/10"
             onClick={() => onChange([...items, createItem()])}
           >
             {addLabel ?? `+ Add ${itemNoun}`}

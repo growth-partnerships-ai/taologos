@@ -139,7 +139,7 @@ function ProjectGroup({
             ? `-mx-3 cursor-pointer px-3 pt-3 outline-offset-2 transition ${
                 groupActive
                   ? "ring-2 ring-accent"
-                  : "hover:bg-white/[0.03] hover:ring-1 hover:ring-accent/60"
+                  : "hover:bg-foreground/[0.03] hover:ring-1 hover:ring-accent/60"
               }`
             : ""
         }`}
@@ -178,7 +178,7 @@ function ProjectGroup({
               onToggle();
             }}
             aria-expanded={expanded}
-            className="cursor-pointer border border-line px-6 py-3 text-sm font-semibold text-cream transition hover:border-accent hover:text-accent"
+            className="cursor-pointer border border-line px-6 py-3 text-sm font-semibold text-cream transition hover:border-accent hover:text-accent-ink"
           >
             {expanded
               ? "Show fewer"
@@ -231,7 +231,7 @@ function ProjectCard({
         ) : (
           <PhotoComingSoon />
         )}
-        <span className="absolute bottom-3 left-3 bg-accent px-2 py-1 font-[family-name:var(--font-display)] text-xs text-background">
+        <span className="absolute bottom-3 left-3 bg-accent px-2 py-1 font-[family-name:var(--font-display)] text-xs text-on-accent">
           {project.number}
         </span>
       </div>
@@ -281,7 +281,7 @@ function ProjectCard({
 
 function PhotoComingSoon() {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.025)_0_12px,transparent_12px_24px)]">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[repeating-linear-gradient(135deg,var(--stripe)_0_12px,transparent_12px_24px)]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/images/logo-mark-official.png"

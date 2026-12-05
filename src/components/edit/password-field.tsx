@@ -43,7 +43,7 @@ export function PasswordField({
           aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value)}
           className={`w-full border bg-background py-3 pl-3 pr-20 outline-none focus:border-accent ${
-            invalid ? "border-red-400/70" : "border-line"
+            invalid ? "border-danger-base/70" : "border-line-input"
           }`}
         />
         <button

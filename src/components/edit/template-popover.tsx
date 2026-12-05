@@ -57,7 +57,7 @@ export function TemplatePopover({
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="text-sm font-semibold text-cream">
-          Add a section <span className="text-accent">{positionLabel}</span>
+          Add a section <span className="text-accent-ink">{positionLabel}</span>
         </p>
         <button
           type="button"
@@ -90,7 +90,7 @@ export function TemplatePopover({
                     {template.description}
                   </span>
                   {existing ? (
-                    <span className="mt-1.5 block text-[11px] font-semibold text-accent">
+                    <span className="mt-1.5 block text-[11px] font-semibold text-accent-ink">
                       {existing.enabled
                         ? "Already on the page"
                         : "Already on the page (hidden), click Show on it instead"}

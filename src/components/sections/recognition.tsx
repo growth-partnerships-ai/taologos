@@ -28,7 +28,7 @@ export function Recognition({ content }: { content: RecognitionData }) {
                 href={cert.image}
                 target="_blank"
                 rel="noreferrer"
-                className="relative block bg-cream/95 p-4 md:p-6"
+                className="relative block border-b border-line bg-paper p-4 md:p-6 lg:border-b-0 lg:border-r"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -39,7 +39,7 @@ export function Recognition({ content }: { content: RecognitionData }) {
               </a>
               ) : null}
               <div className="flex flex-col justify-center p-7 md:p-10">
-                <p className="text-xs uppercase tracking-[0.18em] text-accent">
+                <p className="text-xs uppercase tracking-[0.18em] text-accent-ink">
                   {cert.issuer}
                 </p>
                 <h3 className="mt-3 font-[family-name:var(--font-display)] text-3xl text-cream">

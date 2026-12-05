@@ -52,12 +52,12 @@ export function EditSidePanel({
       <button
         type="button"
         aria-label="Close panel"
-        className="edit-btn fixed inset-0 z-40 bg-black/50 md:hidden"
+        className="edit-btn fixed inset-0 z-40 bg-scrim md:hidden"
         onClick={onClose}
       />
       <aside
         ref={asideRef}
-        className="fixed inset-0 z-50 flex flex-col overflow-hidden border-line bg-surface outline-none md:top-[var(--edit-topbar-h,0px)] md:right-0 md:bottom-0 md:left-auto md:w-[400px] md:border-l md:shadow-[-36px_0_48px_-16px_rgba(0,0,0,0.75)] xl:shadow-none"
+        className="fixed inset-0 z-50 flex flex-col overflow-hidden border-line bg-surface outline-none md:top-[var(--edit-topbar-h,0px)] md:right-0 md:bottom-0 md:left-auto md:w-[400px] md:border-l md:shadow-[var(--panel-shadow)] xl:shadow-none"
         role="region"
         aria-label={`Edit ${title}`}
         tabIndex={-1}

@@ -78,7 +78,7 @@ export function LinkPicker({
 
         {kind === "section" ? (
           <select
-            className={`${inputClass} ${missing ? "border-red-400/70" : ""}`}
+            className={`${inputClass} ${missing ? "border-danger-base/70" : ""}`}
             aria-label={`${label}: section`}
             value={missing ? "" : currentAnchor}
             onChange={(e) => onChange(`#${e.target.value}`)}
@@ -131,11 +131,11 @@ export function LinkPicker({
         ) : null}
       </div>
       {missing ? (
-        <p role="alert" className="mt-1 text-xs text-red-300">
+        <p role="alert" className="mt-1 text-xs text-danger">
           This section no longer exists. Choose another one.
         </p>
       ) : (
-        <p className="mt-1 text-xs leading-snug text-muted/80">
+        <p className="mt-1 text-xs leading-snug text-muted">
           {kind === "section"
             ? "Clicking scrolls to that section."
             : kind === "phone"

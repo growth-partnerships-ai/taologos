@@ -60,7 +60,7 @@ export function EmptySectionCard({
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 border-2 border-dashed border-accent/40 bg-surface/40 px-6 py-10 text-center">
         <p className="eyebrow">{sectionName(section.type)}</p>
         {title ? <p className="text-lg text-cream">{title}</p> : null}
-        <p className="text-sm font-semibold text-accent">{message}</p>
+        <p className="text-sm font-semibold text-accent-ink">{message}</p>
         <p className="text-xs text-muted">
           Only you can see this card. The section stays off the live site until
           you add something.
@@ -107,7 +107,7 @@ export function DragHandle({
       type="button"
       aria-label={label}
       title="Drag to move this section"
-      className="drag-handle edit-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-white/5 hover:text-cream"
+      className="drag-handle edit-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-foreground/5 hover:text-cream"
       onClick={(e) => e.stopPropagation()}
       {...props}
     >
@@ -132,7 +132,7 @@ function EditButton({
     <button
       type="button"
       aria-label={label}
-      className="edit-btn h-8 rounded-sm bg-accent px-3 text-xs font-semibold text-background"
+      className="edit-btn h-8 rounded-sm bg-accent px-3 text-xs font-semibold text-on-accent"
       onClick={onClick}
     >
       Edit
@@ -155,7 +155,7 @@ export function FrameToolbar({
       className={`absolute z-20 flex items-center gap-1 rounded-sm border border-line bg-background/95 p-1 shadow-lg backdrop-blur ${className}`}
       onClick={(e) => e.stopPropagation()}
     >
-      <span className="px-2 text-xs font-semibold uppercase tracking-wide text-accent">
+      <span className="px-2 text-xs font-semibold uppercase tracking-wide text-accent-ink">
         {name}
       </span>
       <EditButton label={`Edit the ${name.toLowerCase()}`} onClick={onEdit} />
@@ -185,12 +185,12 @@ export function SectionToolbar({
       {handle ? (
         <DragHandle label={`Drag to move the ${name} section`} {...handle} />
       ) : null}
-      <span className="px-2 text-xs font-semibold uppercase tracking-wide text-accent">
+      <span className="px-2 text-xs font-semibold uppercase tracking-wide text-accent-ink">
         {name}
       </span>
       <EditButton label={`Edit the ${name} section`} onClick={onEdit} />
       {section.enabled ? null : (
-        <span className="rounded-sm border border-accent/50 bg-accent/15 px-2 py-1 text-xs font-semibold text-accent">
+        <span className="rounded-sm border border-accent/50 bg-accent/15 px-2 py-1 text-xs font-semibold text-accent-ink">
           Hidden from website
         </span>
       )}
@@ -206,7 +206,7 @@ export function SectionToolbar({
           <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-line" />
           <button
             type="button"
-            className="edit-btn flex h-8 items-center gap-1.5 rounded-sm border border-red-400/60 px-3 text-xs font-semibold text-red-300 transition hover:bg-red-500/15"
+            className="edit-btn flex h-8 items-center gap-1.5 rounded-sm border border-danger-base/60 px-3 text-xs font-semibold text-danger transition hover:bg-danger-base/15"
             onClick={onDelete}
           >
             <TrashIcon />
@@ -247,7 +247,7 @@ export function CompactSectionBar({
       ) : (
         <span className="h-8 w-8 shrink-0" />
       )}
-      <span className="text-xs font-semibold uppercase tracking-wide text-accent">
+      <span className="text-xs font-semibold uppercase tracking-wide text-accent-ink">
         {sectionName(section.type)}
       </span>
       {summary ? (

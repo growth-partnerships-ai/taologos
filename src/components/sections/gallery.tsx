@@ -68,7 +68,7 @@ export function Gallery({ content }: { content: GalleryData }) {
                     type="button"
                     aria-label={`Go to image ${i + 1}`}
                     className={`h-2 w-2 rounded-full ${
-                      i === index ? "bg-accent" : "bg-cream/40"
+                      i === index ? "bg-accent" : "bg-white/70 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]"
                     }`}
                     onClick={() => setIndex(i)}
                   />
