@@ -119,9 +119,15 @@ export async function POST(request: NextRequest) {
   if (resendKey) {
     const resend = new Resend(resendKey);
 
+    // Resend returns API failures as { error } instead of throwing.
+    const sendEmail = async (payload: Parameters<typeof resend.emails.send>[0]) => {
+      const { error } = await resend.emails.send(payload);
+      if (error) throw new Error(`${error.name}: ${error.message}`);
+    };
+
     if (canEmailCompany && (!hasTelegram || !companyNotified)) {
       try {
-        await resend.emails.send({
+        await sendEmail({
           from: fromEmail,
           to: notifyEmail!,
           replyTo: email,
@@ -129,19 +135,21 @@ export async function POST(request: NextRequest) {
           text,
         });
         companyNotified = true;
-      } catch {
+      } catch (error) {
+        console.error("[contact] Company email failed:", error);
         errors.push("Company email notification failed");
       }
     }
 
     try {
-      await resend.emails.send({
+      await sendEmail({
         from: fromEmail,
         to: email,
         subject: "We received your message — Taologos",
         text: `Hi ${name},\n\nThank you for contacting Taologos General Contractor. We received your message and will follow up soon.\n\nIf it's urgent, call +251 910 12 7252 or +251 946 61 6172.\n\n— Taologos`,
       });
-    } catch {
+    } catch (error) {
+      console.error("[contact] Thank-you email failed:", error);
       errors.push("Thank-you email failed");
     }
   }
