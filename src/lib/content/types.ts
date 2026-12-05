@@ -63,6 +63,8 @@ export type CertificateItem = {
   summary: string;
   highlights: string[];
   image: string;
+  /** Short description of the certificate scan for screen readers and search. */
+  imageAlt?: string;
   projectLabel?: string;
 };
 
@@ -81,6 +83,8 @@ export type GalleryImage = {
 export type ClientLogo = {
   id: string;
   image: string;
+  /** Client name, used as the logo's description. */
+  name?: string;
 };
 
 export type TestimonialItem = {
@@ -104,6 +108,7 @@ export type HeroData = {
   headline: string;
   supporting: string;
   image: string;
+  imageAlt?: string;
   primaryCtaLabel: string;
   primaryCtaHref: string;
   secondaryCtaLabel: string;
@@ -219,11 +224,12 @@ export type ImageTextData = {
   title: string;
   body: string;
   image: string;
+  imageAlt?: string;
   /** default left — decision 62C */
   imagePosition: "left" | "right";
 };
 
-export type PageSection =
+type PageSectionBody =
   | { key: string; type: "hero"; enabled: boolean; data: HeroData }
   | { key: string; type: "whoWeAre"; enabled: boolean; data: WhoWeAreData }
   | {
@@ -259,6 +265,9 @@ export type PageSection =
   | { key: string; type: "stats"; enabled: boolean; data: StatsData }
   | { key: string; type: "simpleText"; enabled: boolean; data: SimpleTextData }
   | { key: string; type: "imageText"; enabled: boolean; data: ImageTextData };
+
+/** `anchor` is the section's in-page address (#anchor); missing means the default for its type. */
+export type PageSection = PageSectionBody & { anchor?: string };
 
 export type SiteContent = {
   brand: {

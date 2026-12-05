@@ -1,5 +1,6 @@
 "use client";
 
+import { linkProps } from "@/lib/content/links";
 import { useEffect, useState } from "react";
 import type { SiteContent } from "@/lib/content/types";
 import { resolveBrandLogo } from "@/lib/content/logo";
@@ -23,6 +24,7 @@ export function SiteHeader({
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const logoSrc = resolveBrandLogo(logo);
+  const showCta = Boolean(nav.ctaLabel?.trim());
 
   useEffect(() => {
     if (embedded) return;
@@ -73,18 +75,20 @@ export function SiteHeader({
           {nav.links.map((link) => (
             <a
               key={link.id}
-              href={link.href}
+              {...linkProps(link.href)}
               className="text-sm text-muted transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
             >
               {link.label}
             </a>
           ))}
-          <a
-            href={nav.ctaHref}
-            className="rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background transition hover:bg-accent-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream"
-          >
-            {nav.ctaLabel}
-          </a>
+          {showCta ? (
+            <a
+              {...linkProps(nav.ctaHref)}
+              className="rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background transition hover:bg-accent-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream"
+            >
+              {nav.ctaLabel}
+            </a>
+          ) : null}
         </nav>
 
         <button
@@ -106,11 +110,11 @@ export function SiteHeader({
         >
           <ul className="space-y-3">
             {nav.links
-              .filter((link) => link.href !== nav.ctaHref)
+              .filter((link) => !showCta || link.href !== nav.ctaHref)
               .map((link) => (
               <li key={link.id}>
                 <a
-                  href={link.href}
+                  {...linkProps(link.href)}
                   className="block py-2 text-base text-cream"
                   onClick={() => setOpen(false)}
                 >
@@ -118,15 +122,17 @@ export function SiteHeader({
                 </a>
               </li>
             ))}
-            <li>
-              <a
-                href={nav.ctaHref}
-                className="mt-1 inline-flex rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background"
-                onClick={() => setOpen(false)}
-              >
-                {nav.ctaLabel}
-              </a>
-            </li>
+            {showCta ? (
+              <li>
+                <a
+                  {...linkProps(nav.ctaHref)}
+                  className="mt-1 inline-flex rounded-sm bg-accent px-4 py-2 text-sm font-semibold text-background"
+                  onClick={() => setOpen(false)}
+                >
+                  {nav.ctaLabel}
+                </a>
+              </li>
+            ) : null}
           </ul>
         </nav>
       ) : null}

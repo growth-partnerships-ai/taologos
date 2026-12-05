@@ -73,82 +73,25 @@ export type SectionTemplate = {
   singleton?: boolean;
 };
 
-/** Final picker list (decisions 50 + removals). */
+/** Picker list, in the order shown. */
 export const SECTION_TEMPLATES: SectionTemplate[] = [
-  {
-    type: "hero",
-    name: "Hero",
-    description: "Full-bleed image, headline, and two buttons",
-    singleton: true,
-  },
-  {
-    type: "whoWeAre",
-    name: "Who we are",
-    description: "Company story and credential lines",
-  },
-  {
-    type: "missionVision",
-    name: "Mission & vision",
-    description: "Two columns for mission and vision",
-  },
-  {
-    type: "values",
-    name: "Values",
-    description: "Grid of value cards",
-  },
-  {
-    type: "services",
-    name: "Services",
-    description: "Services over a background image",
-  },
-  {
-    type: "projects",
-    name: "Projects",
-    description: "Selected Projects with categories",
-  },
-  {
-    type: "recognition",
-    name: "Recognition",
-    description: "Certificates and awards",
-  },
-  {
-    type: "team",
-    name: "Team",
-    description: "People cards",
-  },
-  {
-    type: "contact",
-    name: "Contact",
-    description: "Contact details and form labels",
-  },
-  {
-    type: "gallery",
-    name: "Image gallery",
-    description: "Slideshow with auto-play and arrows",
-  },
-  {
-    type: "clientsMarquee",
-    name: "Clients marquee",
-    description: "Client logos sliding across the page",
-  },
-  {
-    type: "testimonials",
-    name: "Testimonials",
-    description: "Quote cards with optional photos",
-  },
-  {
-    type: "stats",
-    name: "Stats",
-    description: "Numbers with labels and a short detail line",
-  },
-  {
-    type: "simpleText",
-    name: "Simple text",
-    description: "Title and paragraph",
-  },
-  {
-    type: "imageText",
-    name: "Image + text",
-    description: "Photo beside copy (left or right)",
-  },
+  { type: "hero", name: "Hero", description: "Big photo with a headline and two buttons", singleton: true },
+  { type: "whoWeAre", name: "Who we are", description: "Company story with a short list of strengths" },
+  { type: "missionVision", name: "Mission & vision", description: "Two side-by-side boxes for mission and vision" },
+  { type: "values", name: "Values", description: "Grid of numbered value cards" },
+  { type: "services", name: "Services", description: "List of services over a background photo" },
+  { type: "projects", name: "Projects", description: "Project portfolio grouped by category" },
+  { type: "recognition", name: "Recognition", description: "Certificates and awards" },
+  { type: "team", name: "Team", description: "Cards with people's photos, names and roles" },
+  { type: "contact", name: "Contact", description: "Contact details and a message form", singleton: true },
+  { type: "gallery", name: "Image gallery", description: "Photo slideshow with arrows" },
+  { type: "clientsMarquee", name: "Clients marquee", description: "Client logos sliding across the page" },
+  { type: "testimonials", name: "Testimonials", description: "Client quotes in cards" },
+  { type: "stats", name: "Stats", description: "Big numbers with short labels" },
+  { type: "simpleText", name: "Simple text", description: "A title and a paragraph" },
+  { type: "imageText", name: "Image + text", description: "A photo beside a block of text" },
 ];
+
+export function sectionName(type: SectionType) {
+  return SECTION_TEMPLATES.find((t) => t.type === type)?.name || type;
+}

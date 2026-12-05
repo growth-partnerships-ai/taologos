@@ -1,17 +1,14 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { contactHref } from "@/lib/content/contacts";
 import type { ContactData, ContactEntry } from "@/lib/content/types";
 
-function displayContactLabel(entry: ContactEntry, all: ContactEntry[]) {
-  const duplicates = all.filter((row) => row.label === entry.label);
-  if (duplicates.length < 2) return entry.label;
-  const order = duplicates.findIndex((row) => row.id === entry.id) + 1;
-  if (/^phone$/i.test(entry.label.trim())) {
-    return order === 1 ? "Phone" : "Mobile";
-  }
-  return `${entry.label} ${order}`;
-}
+const FORM_MESSAGES = {
+  sending: "Sending…",
+  success: "Thank you. Your message has been sent and we'll be in touch soon.",
+  error: "Your message couldn't be sent. Please try again or call us.",
+};
 
 export function ContactForm({
   contacts,
@@ -33,8 +30,9 @@ export function ContactForm({
     const form = event.currentTarget;
     const data = new FormData(form);
 
+    let res: Response;
     try {
-      const res = await fetch("/api/contact", {
+      res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -44,17 +42,23 @@ export function ContactForm({
           message: data.get("message"),
         }),
       });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error || labels.formErrorMessage);
-      setStatus("ok");
-      setMessage(labels.formSuccessMessage);
-      form.reset();
-    } catch (error) {
+    } catch {
       setStatus("error");
-      setMessage(
-        error instanceof Error ? error.message : labels.formErrorMessage,
-      );
+      setMessage(FORM_MESSAGES.error);
+      return;
     }
+    if (res.ok) {
+      setStatus("ok");
+      setMessage(FORM_MESSAGES.success);
+      form.reset();
+      return;
+    }
+    // Only validation messages (400) are written for visitors; anything else gets the standard error.
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    setStatus("error");
+    setMessage(
+      res.status === 400 && json.error ? json.error : FORM_MESSAGES.error,
+    );
   }
 
   const fieldClass =
@@ -64,23 +68,26 @@ export function ContactForm({
     <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
       <div>
         <ul className="space-y-5">
-          {contacts.map((entry) => (
-            <li key={entry.id}>
-              <p className="text-xs uppercase tracking-[0.16em] text-accent">
-                {displayContactLabel(entry, contacts)}
-              </p>
-              {entry.href ? (
-                <a
-                  href={entry.href}
-                  className="mt-1 block text-lg text-cream transition hover:text-accent"
-                >
-                  {entry.value}
-                </a>
-              ) : (
-                <p className="mt-1 text-lg text-cream">{entry.value}</p>
-              )}
-            </li>
-          ))}
+          {contacts.map((entry) => {
+            const href = contactHref(entry);
+            return (
+              <li key={entry.id}>
+                <p className="text-xs uppercase tracking-[0.16em] text-accent">
+                  {entry.label}
+                </p>
+                {href ? (
+                  <a
+                    href={href}
+                    className="mt-1 block text-lg text-cream transition hover:text-accent"
+                  >
+                    {entry.value}
+                  </a>
+                ) : (
+                  <p className="mt-1 text-lg text-cream">{entry.value}</p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
 
@@ -137,7 +144,7 @@ export function ContactForm({
           className="rounded-sm bg-accent px-6 py-3 text-sm font-semibold text-background transition hover:bg-accent-deep disabled:opacity-60"
         >
           {status === "loading"
-            ? labels.formSendingLabel
+            ? FORM_MESSAGES.sending
             : labels.formSubmitLabel}
         </button>
         {message ? (

@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   try {
     body = (await request.json()) as ContactPayload;
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return NextResponse.json({ error: "Please fill in your name, email and message." }, { status: 400 });
   }
 
   const name = String(body.name || "").trim();
@@ -54,13 +54,13 @@ export async function POST(request: NextRequest) {
 
   if (!name || !email || !message) {
     return NextResponse.json(
-      { error: "Name, email, and message are required." },
+      { error: "Please fill in your name, email and message." },
       { status: 400 },
     );
   }
 
   if (!isValidEmail(email)) {
-    return NextResponse.json({ error: "Enter a valid email." }, { status: 400 });
+    return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
   }
 
   const telegramToken = process.env.TELEGRAM_BOT_TOKEN;

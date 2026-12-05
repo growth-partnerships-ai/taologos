@@ -9,6 +9,7 @@ export type CmsUserDoc = {
   passwordHash?: string;
   mustChangePassword?: boolean;
   active?: boolean;
+  removed?: boolean;
 };
 
 export function getEditWriteClient() {
@@ -29,7 +30,7 @@ export async function findCmsUserByEmail(email: string) {
   const normalized = email.trim().toLowerCase();
   return client.fetch<CmsUserDoc | null>(
     `*[_type == "cmsUser" && email == $email][0]{
-      _id, email, role, passwordHash, mustChangePassword, active
+      _id, email, role, passwordHash, mustChangePassword, active, removed
     }`,
     { email: normalized },
   );
@@ -40,7 +41,7 @@ export async function getCmsUserById(id: string) {
   if (!client) return null;
   return client.fetch<CmsUserDoc | null>(
     `*[_type == "cmsUser" && _id == $id][0]{
-      _id, email, role, passwordHash, mustChangePassword, active
+      _id, email, role, passwordHash, mustChangePassword, active, removed
     }`,
     { id },
   );
@@ -49,4 +50,10 @@ export async function getCmsUserById(id: string) {
 export function cmsUserDocId(email: string) {
   const slug = email.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return `cmsUser-${slug}`;
+}
+
+/** Signed-in users lose access as soon as they are deactivated or removed. */
+export async function getActiveCmsUserById(id: string) {
+  const user = await getCmsUserById(id);
+  return user && user.active !== false && !user.removed ? user : null;
 }

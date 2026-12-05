@@ -38,8 +38,22 @@ export default function EditPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-5">
-        <p className="text-muted">Loading…</p>
+      <main
+        aria-busy="true"
+        className="flex min-h-screen items-center justify-center px-5 py-16"
+      >
+        <div
+          data-testid="edit-loading"
+          className="mx-auto w-full max-w-md animate-pulse space-y-4 border border-line bg-surface/60 p-8"
+        >
+          <span className="sr-only">Loading…</span>
+          <div aria-hidden="true" className="h-3 w-20 bg-line" />
+          <div aria-hidden="true" className="h-8 w-48 bg-line" />
+          <div aria-hidden="true" className="h-4 w-64 bg-line/70" />
+          <div aria-hidden="true" className="mt-6 h-12 bg-line/60" />
+          <div aria-hidden="true" className="h-12 bg-line/60" />
+          <div aria-hidden="true" className="h-12 bg-accent/30" />
+        </div>
       </main>
     );
   }

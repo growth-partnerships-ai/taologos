@@ -1,12 +1,25 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { MIN_PASSWORD_LENGTH } from "@/lib/edit-auth-public";
+import { FormEvent, useId, useState } from "react";
+import { PasswordField } from "@/components/edit/password-field";
+import {
+  DEFAULT_PASSWORD,
+  MIN_PASSWORD_LENGTH,
+  newPasswordProblem,
+  OFFLINE,
+  SERVER_TROUBLE,
+} from "@/lib/edit-auth-public";
 
 type Props = {
   email: string;
   forced: boolean;
   onSuccess: () => void;
+};
+
+const MESSAGES = {
+  mismatch: "Passwords don't match.",
+  signedOut: "Your sign-in has expired. Reload the page and sign in again.",
+  wrongCurrent: "Your current password is incorrect.",
 };
 
 export function ChangePasswordForm({ email, forced, onSuccess }: Props) {
@@ -15,32 +28,55 @@ export function ChangePasswordForm({ email, forced, onSuccess }: Props) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const rulesId = useId();
+  const mismatchId = useId();
+  const errorId = useId();
+
+  const mismatch =
+    confirmPassword !== "" &&
+    confirmPassword !== newPassword &&
+    !newPassword.startsWith(confirmPassword);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError("");
+    const problem = newPasswordProblem(newPassword);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     if (newPassword !== confirmPassword) {
-      setError("New passwords do not match.");
+      setError(MESSAGES.mismatch);
       return;
     }
     setLoading(true);
     try {
-      const res = await fetch("/api/edit/change-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          currentPassword: forced ? undefined : currentPassword,
-          newPassword,
-        }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(data.error || "Could not change password.");
+      let res: Response;
+      try {
+        res = await fetch("/api/edit/change-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            currentPassword: forced ? undefined : currentPassword,
+            newPassword,
+          }),
+        });
+      } catch {
+        setError(OFFLINE);
         return;
       }
-      onSuccess();
-    } catch {
-      setError("Could not change password.");
+      if (res.ok) {
+        onSuccess();
+        return;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+      };
+      if (data.error === "rule" && data.message) setError(data.message);
+      else if (data.error === "wrongCurrent") setError(MESSAGES.wrongCurrent);
+      else if (res.status === 401) setError(MESSAGES.signedOut);
+      else setError(SERVER_TROUBLE);
     } finally {
       setLoading(false);
     }
@@ -49,6 +85,7 @@ export function ChangePasswordForm({ email, forced, onSuccess }: Props) {
   return (
     <form
       onSubmit={onSubmit}
+      noValidate
       className="mx-auto w-full max-w-md space-y-4 border border-line bg-surface/60 p-8"
     >
       <div>
@@ -57,48 +94,55 @@ export function ChangePasswordForm({ email, forced, onSuccess }: Props) {
           {forced ? "Choose a new password" : "Change password"}
         </h1>
         <p className="mt-2 text-sm text-muted">
-          Signed in as {email}. Minimum {MIN_PASSWORD_LENGTH} characters. Do not
-          reuse the default password.
+          Signed in as {email}.
+          {forced
+            ? " You signed in with the temporary password, so please choose your own."
+            : ""}
         </p>
       </div>
       {!forced ? (
-        <label className="block text-sm">
-          <span className="text-muted">Current password</span>
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            className="mt-2 w-full border border-line bg-background px-3 py-3 outline-none focus:border-accent"
-          />
-        </label>
+        <PasswordField
+          label="Current password"
+          value={currentPassword}
+          onChange={setCurrentPassword}
+          autoComplete="current-password"
+        />
       ) : null}
-      <label className="block text-sm">
-        <span className="text-muted">New password</span>
-        <input
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={MIN_PASSWORD_LENGTH}
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          className="mt-2 w-full border border-line bg-background px-3 py-3 outline-none focus:border-accent"
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="text-muted">Confirm new password</span>
-        <input
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={MIN_PASSWORD_LENGTH}
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          className="mt-2 w-full border border-line bg-background px-3 py-3 outline-none focus:border-accent"
-        />
-      </label>
-      {error ? <p className="text-sm text-red-300">{error}</p> : null}
+      <PasswordField
+        label="New password"
+        value={newPassword}
+        onChange={setNewPassword}
+        autoComplete="new-password"
+        describedBy={rulesId}
+        after={
+          <p id={rulesId} className="mt-2 text-xs text-muted">
+            At least {MIN_PASSWORD_LENGTH} characters, and not the temporary
+            password {DEFAULT_PASSWORD}.
+          </p>
+        }
+      />
+      <PasswordField
+        label="Confirm new password"
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        autoComplete="new-password"
+        invalid={mismatch}
+        describedBy={mismatch ? mismatchId : undefined}
+        after={
+          mismatch ? (
+            <p id={mismatchId} className="mt-2 text-xs text-red-300">
+              {MESSAGES.mismatch}
+            </p>
+          ) : null
+        }
+      />
+      <p
+        id={errorId}
+        role="alert"
+        className={error ? "text-sm text-red-300" : "sr-only"}
+      >
+        {error}
+      </p>
       <button
         type="submit"
         disabled={loading}

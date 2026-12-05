@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/lib/edit-auth";
-import { getEditWriteClient } from "@/lib/edit-users";
+import { getActiveCmsUserById, getEditWriteClient } from "@/lib/edit-users";
 import type { SiteContent } from "@/lib/content/types";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { readEditVersion } from "@/lib/edit-version";
 
 export async function POST(request: NextRequest) {
   const session = getSessionFromRequest(request);
@@ -23,8 +24,11 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
+  if (!(await getActiveCmsUserById(session.id))) {
+    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  }
 
-  let body: { content?: SiteContent };
+  let body: { content?: SiteContent; baseUpdatedAt?: string | null; force?: boolean };
   try {
     body = await request.json();
   } catch {
@@ -40,10 +44,23 @@ export async function POST(request: NextRequest) {
 
   const content = body.content;
 
+  const current = await readEditVersion();
+  if (
+    !body.force &&
+    current.updatedAt &&
+    current.updatedAt !== (body.baseUpdatedAt ?? null)
+  ) {
+    return NextResponse.json(
+      { error: "conflict", updatedAt: current.updatedAt, updatedBy: current.updatedBy },
+      { status: 409 },
+    );
+  }
+
+  const updatedAt = new Date().toISOString();
   await client.createOrReplace({
     _id: "siteEditState",
     _type: "siteEditState",
-    updatedAt: new Date().toISOString(),
+    updatedAt,
     updatedBy: session.email,
     content: JSON.stringify(content),
   });
@@ -86,6 +103,6 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    message: "Saved — live site is updated. Hard-refresh if a tab was already open.",
+    updatedAt,
   });
 }

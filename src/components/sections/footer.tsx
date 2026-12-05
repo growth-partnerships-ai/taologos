@@ -1,9 +1,15 @@
+function currentYear() {
+  return new Date().getFullYear();
+}
+
 export function SiteFooter({
   note,
   tagline,
+  legalName,
 }: {
   note: string;
   tagline: string;
+  legalName?: string;
 }) {
   return (
     <footer className="border-t border-line px-5 py-10 md:px-8">
@@ -13,6 +19,11 @@ export function SiteFooter({
           {tagline}
         </p>
       </div>
+      {legalName?.trim() ? (
+        <p className="mx-auto mt-6 max-w-7xl text-xs text-muted/80">
+          © {currentYear()} {legalName.trim()}. All rights reserved.
+        </p>
+      ) : null}
     </footer>
   );
 }

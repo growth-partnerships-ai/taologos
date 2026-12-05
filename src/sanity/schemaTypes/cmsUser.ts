@@ -19,8 +19,8 @@ export const cmsUser = defineType({
       type: "string",
       options: {
         list: [
-          { title: "Superadmin", value: "superadmin" },
-          { title: "Admin", value: "admin" },
+          { title: "Owner", value: "superadmin" },
+          { title: "Editor", value: "admin" },
         ],
       },
       validation: (r) => r.required(),
@@ -41,6 +41,12 @@ export const cmsUser = defineType({
       name: "active",
       type: "boolean",
       initialValue: true,
+    }),
+    defineField({
+      name: "removed",
+      title: "Removed by the owner (kept so default accounts are not re-created)",
+      type: "boolean",
+      readOnly: true,
     }),
   ],
   preview: {

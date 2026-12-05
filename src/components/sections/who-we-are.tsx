@@ -1,8 +1,9 @@
+import { TextBlock } from "@/components/text-block";
 import type { WhoWeAreData } from "@/lib/content/types";
 
 export function WhoWeAre({ content }: { content: WhoWeAreData }) {
   return (
-    <section id="who-we-are" className="section-pad border-t border-line">
+    <section className="section-pad border-t border-line">
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
         <div>
           <p className="eyebrow">{content.eyebrow}</p>
@@ -11,13 +12,14 @@ export function WhoWeAre({ content }: { content: WhoWeAreData }) {
           </h2>
         </div>
         <div>
-          <p className="text-lg leading-relaxed text-muted md:text-xl">
-            {content.body}
-          </p>
+          <TextBlock
+            text={content.body}
+            className="text-lg leading-relaxed text-muted md:text-xl"
+          />
           <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-            {content.credentials.map((item) => (
+            {content.credentials.map((item, index) => (
               <li
-                key={item}
+                key={index}
                 className="border-l-2 border-accent bg-surface/60 px-4 py-3 text-sm text-foreground"
               >
                 {item}
